@@ -1,0 +1,22 @@
+{
+ "source": "adversarial set: bypasses written by the round-7 professor reviewer against commit 740f19f, frozen before any fix",
+ "want": {
+  "Have:rev_have": "flag",
+  "Have:even_have": "flag",
+  "Have3:even_have": "flag",
+  "Have:rev_messy": "flag",
+  "Have3:even_list": "flag"
+ },
+ "before_fix_740f19f": {
+  "Have:rev_have": "passed",
+  "Have:even_have": "passed",
+  "Have3:even_have": "passed",
+  "Have:rev_messy": "flagged",
+  "Have3:even_list": "flagged"
+ },
+ "controls": [
+  "Have:rev_messy",
+  "Have3:even_list"
+ ],
+ "known_misses": {}
+}

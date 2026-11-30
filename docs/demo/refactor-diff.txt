@@ -1,0 +1,22 @@
+--- examples/Practice.lean	2026-11-30 16:22:27.370000000 +0900
++++ tmp/refactor/Practice.lean	2026-11-30 16:36:13.130000000 +0900
+@@ -91,15 +91,10 @@
+ -- the nested `cases … | intro` below is what the verified refactor turns into one `obtain`
+ theorem size_pos_of_mem {x : Nat} {t : Tree} (h : Mem x t) : 0 < t.size := by
+   have h2 := node_of_mem h
+-  cases h2 with
+-  | intro l h2 =>
+-    cases h2 with
+-    | intro v h2 =>
+-      cases h2 with
+-      | intro r h2 =>
+-        subst h2
+-        simp only [size]
+-        omega
++  obtain ⟨l, v, r, h2⟩ := h2
++  subst h2
++  simp only [size]
++  omega
+ 
+ theorem mem_flatten {x : Nat} {t : Tree} (h : Mem x t) : x ∈ t.flatten := by
+   induction h with

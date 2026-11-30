@@ -1,0 +1,92 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BeautiProof — Practice.lean</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false}],throwOnError:false})"></script><style>
+body{font:15px/1.55 system-ui,sans-serif;max-width:52rem;margin:2rem auto;padding:0 1rem;color:#1d1d1f}
+h1{font-size:1.1rem;color:#555;font-weight:500}
+section{margin:1.6rem 0} h2{font-size:1rem;margin:0 0 .3rem}
+.stmt{overflow-x:auto} ol{margin:.4rem 0 .2rem;padding-left:1.4rem}
+.proof{margin:.5rem 0 .2rem}
+.blk{position:relative;width:fit-content;max-width:100%;overflow-x:auto;padding:.35rem .75rem;border:1px solid;border-radius:7px;margin-top:-1px}
+.blk::before{content:"";position:absolute;top:-1px;left:16px;width:18px;height:5px;background:#fff;border:1px solid;border-color:inherit;border-top:none;border-radius:0 0 5px 5px}
+.blk.logic,.cblk.logic{background:#ffe8c7;border-color:#e0901a} .blk.defn,.cblk.defn{background:#dde9ff;border-color:#4a86e8}
+.blk.lemma,.cblk.lemma{background:#efe2ff;border-color:#8e5bd9} .blk.bg,.cblk.bg{background:#dcf3dc;border-color:#43a843}
+.blk.hyp,.cblk.hyp{background:#f1f1f1;border-color:#9a9a9a}
+.blk.DECIDE{border-width:2px;font-weight:600} .blk.DECIDE::after{content:" ●";color:#ea580c}
+.cblk{width:fit-content;max-width:100%;border:1px solid;border-radius:7px;margin-top:-1px}
+.legend{font-size:.82em;color:#555;margin:.2rem 0 1rem} .chip{display:inline-block;width:.8em;height:.8em;border-radius:2px;border:1px solid;margin:0 .25rem 0 .7rem;vertical-align:-1px}
+.chip.logic{background:#ffe8c7;border-color:#e0901a} .chip.defn{background:#dde9ff;border-color:#4a86e8} .chip.lemma{background:#efe2ff;border-color:#8e5bd9}
+.chip.bg{background:#dcf3dc;border-color:#43a843} .chip.hyp{background:#f1f1f1;border-color:#9a9a9a}
+.cblk>.blk{border:none;background:none} .cblk>.blk::before{display:none}
+.cslot{margin-left:1.3rem;padding:.35rem .4rem .35rem .5rem;background:#fff;border-radius:6px 0 0 6px}
+.cfoot{height:.55rem}
+details.case{margin:.15rem 0} details.case>summary{list-style:none;cursor:pointer;width:fit-content;max-width:100%;overflow-x:auto;padding:.3rem .7rem;background:#fff4e0;border:1px dashed #e0901a;border-radius:7px}
+details.case>summary::before{content:"▸ ";color:#e0901a} details.case[open]>summary::before{content:"▾ "}
+details.same>summary{background:#f5f5f5;border-color:#bbb;color:#555}
+details.side>summary{background:#f6efff;border-color:#8e5bd9}
+.warn{margin-left:.5rem;font-size:.82em;color:#b91c1c;font-weight:600} .ln{margin-left:.5rem;font-size:.75em;color:#aaa}
+.verdict{font-size:.8em;margin-left:.5rem;padding:0 .4rem;border-radius:4px} .verdict.ok{background:#dcf3dc;color:#166534} .verdict.bad{background:#fde2e2;color:#991b1b}
+.more{color:#888;border-bottom:1px dotted #aaa;cursor:help}
+.hint{margin-left:.6rem;font-size:.85em;background:#fff8c5;border:1px solid #e5c100;border-radius:4px;padding:0 .35rem;font-weight:400}
+.why{color:#7a5a2a;font-size:.86em;margin-left:.5rem} .given{color:#555;font-size:.9em;margin:.1rem 0 .3rem}
+details.src{margin-top:.4rem}
+.none{color:#15803d;font-size:.9em}
+details{margin:.2rem 0;font-size:.9em} summary{cursor:pointer;color:#888}
+.step{margin:.3rem 0 .3rem .5rem;padding-left:.6rem;border-left:3px solid #ddd}
+.step.DECIDE{border-color:#fb923c} .arrow{overflow-x:auto;color:#444}
+pre{font-size:.85em;background:#f6f6f6;padding:.6rem;overflow-x:auto}
+</style></head><body><h1>Practice.lean</h1><div class="legend"><i class="chip logic"></i>logic<i class="chip defn"></i>definition<i class="chip lemma"></i>lemma<i class="chip bg"></i>background<i class="chip hyp"></i>hypothesis<span style="margin-left:1rem;color:#ea580c">●</span> decision</div><section id="mirror_mirror"><h2>mirror_mirror<span class="verdict ok">✓ block proof: nothing hidden</span></h2><div class="stmt"><span class="m">\(\forall t,\ \mathsf{mirror}\,(\mathsf{mirror}\,t) = t\)</span></div><div class="proof"><div class="cblk logic"><div class="blk logic DECIDE" title="induction t with">Induction on <span class="m">\(t\)</span> <span class="why"><code>Practice.Tree.mirror</code> recurses on <code>t</code></span><span class="ln">L43</span></div><div class="cslot"><div class="blk bg ok">all 2 cases (leaf, node) ✓ routine</div></div><div class="cfoot"></div></div></div><details class="src"><summary>Lean</summary><pre>theorem mirror_mirror (t : Tree) : t.mirror.mirror = t := by
+  induction t with
+  | leaf =&gt; rfl
+  | node l v r ihl ihr =&gt;
+    simp only [mirror]
+    rw [ihl, ihr]</pre></details></section><section id="size_mirror"><h2>size_mirror<span class="verdict ok">✓ block proof: nothing hidden</span></h2><div class="stmt"><span class="m">\(\forall t,\ \mathsf{size}\,(\mathsf{mirror}\,t) = \mathsf{size}\,t\)</span></div><div class="proof"><details class="case same"><summary>same proof shape as <a href="#mirror_mirror">mirror_mirror</a></summary><div class="cslot"><div class="cblk logic"><div class="blk logic DECIDE" title="induction t with">Induction on <span class="m">\(t\)</span> <span class="why"><code>Practice.Tree.mirror</code> recurses on <code>t</code></span><span class="ln">L50</span></div><div class="cslot"><div class="blk bg ok">all 2 cases (leaf, node) ✓ routine</div></div><div class="cfoot"></div></div></div></details></div><details class="src"><summary>Lean</summary><pre>theorem size_mirror (t : Tree) : t.mirror.size = t.size := by
+  induction t with
+  | leaf =&gt; rfl
+  | node l v r ihl ihr =&gt;
+    simp only [mirror, size]
+    rw [ihl, ihr]
+    omega</pre></details></section><section id="length_flatten"><h2>length_flatten<span class="verdict ok">✓ block proof: nothing hidden</span></h2><div class="stmt"><span class="m">\(\forall t,\ \mathsf{length}\,(\mathsf{flatten}\,t) = \mathsf{size}\,t\)</span></div><div class="proof"><details class="case same"><summary>same proof shape as <a href="#mirror_mirror">mirror_mirror</a></summary><div class="cslot"><div class="cblk logic"><div class="blk logic DECIDE" title="induction t with">Induction on <span class="m">\(t\)</span> <span class="why"><code>Practice.Tree.flatten</code> recurses on <code>t</code></span><span class="ln">L58</span></div><div class="cslot"><div class="blk bg ok">all 2 cases (leaf, node) ✓ routine</div></div><div class="cfoot"></div></div></div></details></div><details class="src"><summary>Lean</summary><pre>theorem length_flatten (t : Tree) : t.flatten.length = t.size := by
+  induction t with
+  | leaf =&gt; rfl
+  | node l v r ihl ihr =&gt;
+    simp only [flatten, size, List.length_append, List.length_cons]
+    omega</pre></details></section><section id="flatten_mirror"><h2>flatten_mirror<span class="verdict ok">✓ block proof: nothing hidden</span></h2><div class="stmt"><span class="m">\(\forall t,\ \mathsf{flatten}\,(\mathsf{mirror}\,t) = \mathsf{reverse}\,(\mathsf{flatten}\,t)\)</span></div><div class="proof"><details class="case same"><summary>same proof shape as <a href="#mirror_mirror">mirror_mirror</a></summary><div class="cslot"><div class="cblk logic"><div class="blk logic DECIDE" title="induction t with">Induction on <span class="m">\(t\)</span> <span class="why"><code>Practice.Tree.mirror</code> recurses on <code>t</code></span><span class="ln">L65</span></div><div class="cslot"><div class="blk bg ok">all 2 cases (leaf, node) ✓ routine</div></div><div class="cfoot"></div></div></div></details></div><details class="src"><summary>Lean</summary><pre>theorem flatten_mirror (t : Tree) : t.mirror.flatten = t.flatten.reverse := by
+  induction t with
+  | leaf =&gt; rfl
+  | node l v r ihl ihr =&gt;
+    simp only [mirror, flatten, List.reverse_append, List.reverse_cons]
+    rw [ihl, ihr]
+    simp</pre></details></section><section id="mem_mirror"><h2>mem_mirror<span class="verdict ok">✓ block proof: nothing hidden</span></h2><div class="stmt"><span class="m">\(\forall x\ t,\ \mathsf{Mem}\,x\,t \to \mathsf{Mem}\,x\,(\mathsf{mirror}\,t)\)</span></div><div class="proof"><div class="cblk logic"><div class="blk logic DECIDE" title="induction h with">Induction on the derivation <span class="m">\(h\)</span><span class="ln">L73</span></div><div class="cslot"><details class="case"><summary><b>here</b> <span class="m">\(\mathsf{Mem}\,x\,(\mathsf{mirror}\,(\mathsf{node}\,l\,x\,r))\)</span></summary><div class="cslot"><div class="blk defn DECIDE" title="exact Mem.here">By <span class="m">\(\mathsf{Mem.here}\)</span><span class="ln">L74</span></div></div></details><details class="case"><summary><b>left</b> <span class="m">\(\mathsf{Mem}\,x\,(\mathsf{mirror}\,(\mathsf{node}\,l\,v\,r))\)</span></summary><div class="cslot"><div class="given">given <span class="m">\(\mathit{ih}\)</span> : <span class="m">\(\mathsf{Mem}\,x\,(\mathsf{mirror}\,l)\)</span></div><div class="blk defn DECIDE" title="exact Mem.right ih">By <span class="m">\(\mathsf{Mem.right}\)</span><span class="ln">L75</span></div></div></details><details class="case"><summary><b>right</b> <span class="m">\(\mathsf{Mem}\,x\,(\mathsf{mirror}\,(\mathsf{node}\,l\,v\,r))\)</span></summary><div class="cslot"><div class="given">given <span class="m">\(\mathit{ih}\)</span> : <span class="m">\(\mathsf{Mem}\,x\,(\mathsf{mirror}\,r)\)</span></div><div class="blk defn DECIDE" title="exact Mem.left ih">By <span class="m">\(\mathsf{Mem.left}\)</span><span class="ln">L76</span></div></div></details></div><div class="cfoot"></div></div></div><details class="src"><summary>Lean</summary><pre>theorem mem_mirror {x : Nat} {t : Tree} (h : Mem x t) : Mem x t.mirror := by
+  induction h with
+  | here =&gt; exact Mem.here
+  | left _ ih =&gt; exact Mem.right ih
+  | right _ ih =&gt; exact Mem.left ih</pre></details></section><section id="exists_mem"><h2>exists_mem<span class="verdict ok">✓ block proof: nothing hidden</span></h2><div class="stmt"><span class="m">\(\forall t,\ (t \neq \mathsf{leaf}) \to \exists x,\ \mathsf{Mem}\,x\,t\)</span></div><div class="proof"><div class="cblk logic"><div class="blk logic DECIDE" title="cases t with">Case analysis on <span class="m">\(t\)</span><span class="ln">L79</span></div><div class="cslot"><div class="blk bg ok">leaf ✓ routine</div><details class="case"><summary><b>node</b> <span class="m">\(\exists x,\ \mathsf{Mem}\,x\,(\mathsf{node}\,l\,v\,r)\)</span></summary><div class="cslot"><div class="given">given <span class="m">\(h\)</span> : <span class="m">\(\mathsf{node}\,l\,v\,r \neq \mathsf{leaf}\)</span></div><div class="blk logic DECIDE" title="exists v">Take <span class="m">\(x := v\)</span>; show <span class="m">\(\mathsf{Mem}\,v\,(\mathsf{node}\,l\,v\,r)\)</span><span class="ln">L82</span></div><div class="blk defn DECIDE" title="exact Mem.here">By <span class="m">\(\mathsf{Mem.here}\)</span><span class="ln">L83</span></div></div></details></div><div class="cfoot"></div></div></div><details class="src"><summary>Lean</summary><pre>theorem exists_mem (t : Tree) (h : t ≠ .leaf) : ∃ x, Mem x t := by
+  cases t with
+  | leaf =&gt; contradiction
+  | node l v r =&gt;
+    exists v
+    exact Mem.here</pre></details></section><section id="node_of_mem"><h2>node_of_mem<span class="verdict ok">✓ block proof: nothing hidden</span></h2><div class="stmt"><span class="m">\(\forall x\ t,\ \mathsf{Mem}\,x\,t \to \exists l,\ \exists v,\ \exists r,\ t = \mathsf{node}\,l\,v\,r\)</span></div><div class="proof"><div class="blk bg ok" title="cases h with">✓ routine<span class="ln">L86</span></div></div><details class="src"><summary>Lean</summary><pre>theorem node_of_mem {x : Nat} {t : Tree} (h : Mem x t) : ∃ l v r, t = .node l v r := by
+  cases h with
+  | here =&gt; exact ⟨_, _, _, rfl⟩
+  | left _ =&gt; exact ⟨_, _, _, rfl⟩
+  | right _ =&gt; exact ⟨_, _, _, rfl⟩</pre></details></section><section id="size_pos_of_mem"><h2>size_pos_of_mem<span class="verdict ok">✓ block proof: nothing hidden</span></h2><div class="stmt"><span class="m">\(\forall x\ t,\ \mathsf{Mem}\,x\,t \to 0 &lt; \mathsf{size}\,t\)</span></div><div class="proof"><details class="case same"><summary>same proof shape as <a href="#node_of_mem">node_of_mem</a></summary><div class="cslot"><div class="blk bg ok" title="have h2 := node_of_mem h">✓ routine<span class="ln">L93</span></div></div></details></div><details class="src"><summary>Lean</summary><pre>theorem size_pos_of_mem {x : Nat} {t : Tree} (h : Mem x t) : 0 &lt; t.size := by
+  have h2 := node_of_mem h
+  cases h2 with
+  | intro l h2 =&gt;
+    cases h2 with
+    | intro v h2 =&gt;
+      cases h2 with
+      | intro r h2 =&gt;
+        subst h2
+        simp only [size]
+        omega</pre></details></section><section id="mem_flatten"><h2>mem_flatten<span class="verdict ok">✓ block proof: nothing hidden</span></h2><div class="stmt"><span class="m">\(\forall x\ t,\ \mathsf{Mem}\,x\,t \to \mathsf{flatten}\,t \ni x\)</span></div><div class="proof"><details class="case same"><summary>same proof shape as <a href="#mirror_mirror">mirror_mirror</a></summary><div class="cslot"><div class="cblk logic"><div class="blk logic DECIDE" title="induction h with">Induction on the derivation <span class="m">\(h\)</span><span class="ln">L105</span></div><div class="cslot"><div class="blk bg ok">all 3 cases (here, left, right) ✓ routine</div></div><div class="cfoot"></div></div></div></details></div><details class="src"><summary>Lean</summary><pre>theorem mem_flatten {x : Nat} {t : Tree} (h : Mem x t) : x ∈ t.flatten := by
+  induction h with
+  | here =&gt; simp [flatten]
+  | left _ ih =&gt; simp [flatten, ih]
+  | right _ ih =&gt; simp [flatten, ih]</pre></details></section><section id="mem_mirror_ne_leaf"><h2>mem_mirror_ne_leaf<span class="verdict ok">✓ block proof: nothing hidden</span></h2><div class="stmt"><span class="m">\(\forall t,\ (\exists x,\ \mathsf{Mem}\,x\,t) \to \exists x,\ \mathsf{Mem}\,x\,(\mathsf{mirror}\,t) \land (t \neq \mathsf{leaf})\)</span></div><div class="proof"><div class="blk logic frame" title="cases h with">Unpack <span class="m">\(h\)</span>: <span class="m">\(x\)</span>, <span class="m">\(\mathit{hx}\)</span> : <span class="m">\(\mathsf{Mem}\,x\,t\)</span></div><div class="blk logic DECIDE" title="exists x">Take <span class="m">\(x := x\)</span>; show <span class="m">\(\mathsf{Mem}\,x\,(\mathsf{mirror}\,t) \land (t \neq \mathsf{leaf})\)</span><span class="ln">L114</span></div><div class="cblk logic"><div class="blk logic frame" title="constructor">Prove each part<span class="ln">L115</span></div><div class="cslot"><div class="blk bg ok">right ✓ routine</div><details class="case"><summary><b>left</b> <span class="m">\(\mathsf{Mem}\,x\,(\mathsf{mirror}\,t)\)</span></summary><div class="cslot"><div class="blk lemma DECIDE" title="exact mem_mirror hx">By <span class="m">\(\mathsf{mem\_mirror}\)</span><span class="ln">L116</span></div></div></details></div><div class="cfoot"></div></div></div><details class="src"><summary>Lean</summary><pre>theorem mem_mirror_ne_leaf (t : Tree) (h : ∃ x, Mem x t) : ∃ x, Mem x t.mirror ∧ t ≠ .leaf := by
+  cases h with
+  | intro x hx =&gt;
+    exists x
+    constructor
+    · exact mem_mirror hx
+    · intro heq
+      subst heq
+      cases hx</pre></details></section></body></html>

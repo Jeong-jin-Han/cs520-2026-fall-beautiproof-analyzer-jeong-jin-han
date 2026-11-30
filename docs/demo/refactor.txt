@@ -1,0 +1,11 @@
+D1 obtain chains: 1
+   L94: cases×4 → obtain ⟨l, v, r, h2⟩
+   lines 121 → 116   (tmp/refactor/Practice.lean)
+D2 repeated templates (register as a tactic):
+Lean check
+  PASS  original elaborates
+  PASS  rewrite elaborates (no errors)
+  PASS  every statement unchanged
+  PASS  something was rewritten
+
+GO

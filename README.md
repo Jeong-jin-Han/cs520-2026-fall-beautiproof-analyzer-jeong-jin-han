@@ -1,0 +1,34 @@
+# BeautiProof Analyzer
+
+CS520 (2026 Fall) Lean proof beauty analyzer contest.
+
+> The kernel checks that a proof is correct. We check that a person can follow it.
+
+- Design document: [docs/design.md](docs/design.md) ([PDF](docs/design.pdf))
+- Beauty: a proof is beautiful when it already is its block proof — every decision shows and automation only does routine work. `--grade` names each case where automation buried a decision and what that case's proof term uses (exit 0 all block proofs, 1 something hidden or the file is untrusted, 2 Lean errors, 4 toolchain mismatch, 5 `--only` names no theorem). A file is untrusted when the kernel rejects one of its constants on replay or when it attaches its own macro or elaborator to a library tactic.
+- How it differs from proof visualizers (Paperproof, Alectryon, `#explode`), style linters, proof shorteners (ProofOptimizer), teaching languages (Verbose Lean, Waterproof) and LLM tactic suggestion (LeanCopilot): those show or change proofs; BeautiProof asks Lean which steps need the reader's thought, and one answer drives the verdict, the report, the editor and the rewrites (design doc §8).
+- Try it without the course homework (which stays private and is not in this repository): [examples/](examples) — `Practice.lean` (binary trees, written for this repository), `PracticeAutomated.lean` (one theorem written as automation chains: `<;> first`, `simp_all [constructors]`, `grind`), `PracticeEditor.lean` (the same goals left open for the editor). The gate's G11 runs every feature on them.
+- Demo pages (no homework repositories needed): [docs/demo/index.html](docs/demo/index.html) — download and open in a browser.
+- Demo video (70 s, the real tool on screen): [docs/demo/demo.mp4](docs/demo/demo.mp4) — `--grade` → block report → live editor (Lean checks a witness typed in LaTeX) → My tactics. Re-record with `node smoke/video.mjs`.
+- Block report (`--html`): each proof as stacked blocks; only the steps where the author had to choose are shown, the rest folds.
+- Block editor (`--editor`): drag suggested blocks into a `sorry`; every suggestion is checked by Lean first.
+- Verified refactor (`smoke/refactor_gate.py`): repeated `cases` chains become `obtain`, then Lean re-checks the file and every statement.
+
+![The block editor: drag the ★ block into the slot, type a witness in LaTeX, Lean answers](docs/img/demo.gif)
+
+```
+lake build
+.lake/build/bin/beautiproof examples/PracticeAutomated.lean --grade   # exit 1: three buried decisions, named per case
+.lake/build/bin/beautiproof File.lean --grade
+.lake/build/bin/beautiproof File.lean --grade --only ex1,ex2 --given lemma1   # exercises + the student's own helpers
+.lake/build/bin/beautiproof File.lean --html report.html
+.lake/build/bin/beautiproof File.lean --editor editor.html
+.lake/build/bin/beautiproof File.lean --json
+python3 editor/serve.py File.lean [project]   # live editor at http://localhost:8765
+python3 smoke/gate.py          # go/no-go checks (the homework checks G3/G3b run only where the private homework is)
+bash smoke/demo.sh             # everything → tmp/demo/index.html
+```
+
+For files in another Lake project, set `LEAN_PATH=<project>/.lake/build/lib/lean` and build BeautiProof with the same Lean version as that project.
+
+Terms in the design doc and in the output: decision (결정) = `DECIDE` / `visibleDecisions`, frame (골격) = `frame`, routine step (기계 단계) = `mech` / ✓ routine, hidden decision (숨은 결정, the measure) = `hiddenDecisions` / `hiddenLeaps` / ⚠ hidden.

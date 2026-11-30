@@ -1,0 +1,10 @@
+name = "beautiproof"
+defaultTargets = ["beautiproof"]
+
+[[lean_lib]]
+name = "BeautiProof"
+
+[[lean_exe]]
+name = "beautiproof"
+root = "Main"
+supportInterpreter = true

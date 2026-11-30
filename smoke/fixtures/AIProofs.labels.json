@@ -1,0 +1,33 @@
+{
+ "source": "blind labels by an independent language-model agent that neither ran nor read the analyzer (2026-11-30)",
+ "labels": {
+  "ai_sum_append": "CLEAN",
+  "ai_sum_reverse": "HIDES",
+  "ai_revAcc_eq": "CLEAN",
+  "ai_even_add": "HIDES",
+  "ai_even_four": "CLEAN",
+  "ai_not_even_one": "CLEAN",
+  "ai_or_shift": "HIDES",
+  "ai_even_double": "CLEAN",
+  "ai_sum_replicate": "HIDES",
+  "ai_le_antisymm": "CLEAN",
+  "ai_even_or_odd": "HIDES",
+  "ai_sum3": "CLEAN"
+ },
+ "generation_prompt": "Write Lean 4 proofs the way an automated AI prover typically does: get them to compile fast, favour automation (simp, simp_all, omega, decide, <;> chains, first | … | …, all_goals, repeat, rcases … <;> …), do not care about readability. Do NOT read the analyzer. Prove these 12 statements (names fixed), tactic proofs only, no sorry/admit/native_decide; check with lake env lean.",
+ "labeling_guideline": "A routine step: rfl, decide, assumption, contradiction, omega, simp_all that only unfolds definitions in the goal, or ending an impossible case by cases h. A decision: choosing what to induct on, how to split, which side (left/right, Or.inl/Or.inr), which witness, which lemma (esp. a project lemma) or non-trivial rewrite. Applying the only constructor that fits is forced, not a decision. A proof HIDES a decision when it is made inside automation (<;>, first, all_goals, repeat, simp with a lemma list, strong automation) so a reader cannot see which case received which choice; also an implicit ‹_› where the reader must think.",
+ "rationales": {
+  "ai_sum_append": "induction written; each case only unfolds sum and uses the IH; Nat.add_assoc is arithmetic omega also closes",
+  "ai_sum_reverse": "cons case needs the project lemma ai_sum_append, chosen inside the shared <;> simp_all; omega serves only cons",
+  "ai_revAcc_eq": "induction xs generalizing acc written; simp_all only unfolds revAcc and uses the generalized IH",
+  "ai_even_add": "ss case: the Nat.add_right_comm rewrite is buried in <;> simp_all, and exact .ss ‹_› picks the IH out of three Even hypotheses",
+  "ai_even_four": "repeat constructor; one constructor fits each step",
+  "ai_not_even_one": "intro then cases h closes an impossible case",
+  "ai_or_shift": "first silently sends inl to Or.inl (.ss h) and inr to Or.inr (.ss h); each fails in the other case",
+  "ai_even_double": "induction written; the constructor is forced in each case; ‹_› refers to the only hypothesis in scope",
+  "ai_sum_replicate": "succ case needs Nat.succ_mul (omega cannot replace it), hidden in the simp list shared with zero",
+  "ai_le_antisymm": "a single omega",
+  "ai_even_or_odd": "nested first/<;> hide every choice: zero goes left; succ splits the IH and sends the cases right and left",
+  "ai_sum3": "one goal, the project lemma is named in the simp call"
+ }
+}

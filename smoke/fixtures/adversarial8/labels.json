@@ -1,0 +1,25 @@
+{
+ "source": "adversarial set: alias bypasses written by the round-8 professor reviewer against commit 6cbbee9, frozen before any fix",
+ "want": {
+  "Alias:rev_and": "flag",
+  "Alias:rev_obtain": "flag",
+  "Alias:rev_by": "flag",
+  "Alias:rev_let": "flag",
+  "Alias:rev_fun": "flag",
+  "Alias:even_and": "flag",
+  "Alias:rev_have": "flag"
+ },
+ "controls": [
+  "Alias:rev_have"
+ ],
+ "before_fix_6cbbee9": {
+  "Alias:rev_and": "passed",
+  "Alias:rev_obtain": "passed",
+  "Alias:rev_by": "passed",
+  "Alias:rev_let": "passed",
+  "Alias:rev_fun": "passed",
+  "Alias:even_and": "passed",
+  "Alias:rev_have": "flagged"
+ },
+ "known_misses": {}
+}

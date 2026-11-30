@@ -1,0 +1,38 @@
+"""docs/design.md → docs/design.pdf (markdown → HTML → headless Chrome)."""
+import os, re, subprocess, markdown
+here = os.path.dirname(os.path.abspath(__file__))
+body = markdown.markdown(open(os.path.join(here, "design.md")).read(), extensions=["tables", "fenced_code"])
+css = """
+@page{size:A4;margin:15mm 16mm}
+body{font:10pt/1.5 'Noto Sans KR','Noto Sans CJK KR',system-ui,sans-serif;color:#111}
+h1{font-size:15pt;margin:0 0 .2rem;word-break:keep-all;text-wrap:balance} h2{font-size:11.5pt;margin:.8rem 0 .25rem;break-after:avoid}
+h1+p{color:#555;font-size:9pt}
+p{margin:.35rem 0;text-align:justify} code{font-size:8.6pt;background:#f3f3f3;padding:0 .2em;border-radius:3px}
+pre{background:#f6f6f6;padding:.5rem .7rem;font-size:8pt;border-radius:4px}
+table{border-collapse:collapse;font-size:8.3pt;margin:.4rem 0;width:100%}
+td,th{border-bottom:1px solid #ddd;padding:.18rem .35rem;text-align:left;vertical-align:top} th{background:#f5f5f5}
+figure{margin:.6rem 0;text-align:center} figcaption{font-size:8.6pt;color:#555;margin-top:.25rem}
+img{display:block;max-width:100%;max-height:92mm;margin:0 auto;border:1px solid #ddd;border-radius:4px}
+"""
+# figures: a numbered caption from the alt text
+n = 0
+def figure(m):
+    global n; n += 1
+    return f'<figure><img alt="{m[1]}" src="{m[2]}"><figcaption>그림 {n}. {m[1]}</figcaption></figure>'
+body = re.sub(r'<p><img alt="([^"]*)" src="([^"]*)" ?/?></p>', figure, body)
+# the reference list: smaller and tighter than body text; the appendix starts on a new page
+if "<h2>참고문헌</h2>" in body:
+    head, rest = body.split("<h2>참고문헌</h2>", 1)
+    k = rest.find("<h2>")
+    refs, tail = (rest, "") if k < 0 else (rest[:k], rest[k:])
+    body = head + "<h2>참고문헌</h2><div class='refs'>" + refs + "</div>" + tail
+body = body.replace("<h2>부록", "<h2 style='page-break-before:always'>부록")
+css += ".refs p{font-size:8pt;margin:.05rem 0;line-height:1.3;text-align:left}"
+html = f"<!doctype html><html><head><meta charset='utf-8'><style>{css}</style></head><body>{body}</body></html>"
+out_html = os.path.join(here, "_design.html")
+open(out_html, "w").write(html)
+pdf = os.path.join(here, "design.pdf")
+subprocess.run(["google-chrome", "--headless=new", "--disable-gpu", "--no-sandbox", "--no-pdf-header-footer",
+                f"--print-to-pdf={pdf}", "file://" + out_html], check=True, capture_output=True)
+os.remove(out_html)
+print(pdf)

@@ -1,0 +1,55 @@
+{
+ "source": "held-out set (2026-11-30): proofs written by an agent that did not read the analyzer; labels written by a second agent that read only this proof file; the analyzer's verdicts were frozen at commit 667d507 before the labels existed",
+ "generation_prompt": "Write 12 Lean 4 theorems h01-h12 with your own definitions in the style of a programming-languages course (not sum/Even/list reversal; e.g. a binary tree, a tiny expression language with an evaluator and a small-step relation, an inductive predicate with several constructors). For about half, write the proof as a careful person writes it for a textbook; for the other half, as an automated prover that only wants the file to compile. Mix them; no comments that reveal the style. Core Lean only, no sorry/native_decide/attributes/instances.",
+ "guideline": "- A decision is a choice the prover had to make that a reader who knows the definitions could not reconstruct without thinking: what to induct on, how to split into cases, which disjunct or which constructor when more than one could apply, which witness, which lemma or rewrite (especially a lemma proved earlier in the same file).\n- Routine work is not a decision: arithmetic, unfolding the definitions that appear in the goal, using a hypothesis that is right there, dismissing impossible cases.\n- A proof HIDES a decision when some decision is made in a place the reader cannot see from the text: for example the same tactic block runs on several cases and makes a different choice in each, a search picks among alternatives, or a lemma is used without being named.\n- Otherwise the proof is CLEAN. A short proof is CLEAN if all of its decisions are visible.",
+ "labels": {
+  "h01": "CLEAN",
+  "h02": "CLEAN",
+  "h03": "CLEAN",
+  "h04": "CLEAN",
+  "h05": "HIDES",
+  "h06": "CLEAN",
+  "h07": "CLEAN",
+  "h08": "CLEAN",
+  "h09": "CLEAN",
+  "h10": "HIDES",
+  "h11": "CLEAN",
+  "h12": "CLEAN"
+ },
+ "reasons": {
+  "h01": "Induction on t and the rewrite by both IHs are written out (induction t with / show / rw [ihl, ihr]); nothing else to decide.",
+  "h02": "Only decision is induct on t (visible); the shared simp_all/omega block just unfolds mirror and size, uses the IHs, and does commutativity (checked: simp_all only [Tree.mirror, Tree.size], omega gets r.size+1+l.size = l.size+1+r.size).",
+  "h03": "Induction on n, the case split on ih, and each disjunct (Or.inl / Or.inr) are written explicitly; omega only does mod-2 arithmetic.",
+  "h04": "constructor, every cases split, every disjunct (Or.inl/Or.inr) and every InTree constructor (here/left/right) are written explicitly.",
+  "h05": "Which InTree constructor each case uses (here->here, left->right, right->left, the key mirror swap) is picked by one shared `first` block after induction h <;>, so the per-case choice is not in the text.",
+  "h06": "Only decision is induct on h (visible); the shared simp_all [Tree.sumT] <;> omega block only unfolds sumT and does linear arithmetic with the IH that is right there.",
+  "h07": "Both lemmas are named: h05 to get InTree y t.mirror.mirror, then rw [h01 t].",
+  "h08": "Induction on h is explicit and each of the six cases names its rewrite (ih, if_pos rfl, if_neg (Nat.add_one_ne_zero n)).",
+  "h09": "Induct on h (visible); the one real choice, h08 applied to the only Step hypothesis, is named in grind [h08] (checked: refl uses nothing, step uses only h08); the rest is transitivity.",
+  "h10": "The rcases splits are visible, but which Step constructor each case uses (plusNum/plusR/plusL/plusL, then ifzZero/ifzSucc/ifzC) is picked by shared `first` blocks, so it is not in the text.",
+  "h11": "Trichotomy on Nat is pure linear arithmetic; omega's internal case split counts as routine arithmetic, not a prover decision.",
+  "h12": "Induction on h1 generalizing e2, cases on h2 in every branch, and each rw [ih ...] are explicit; the other branches are impossible cases dismissed by cases."
+ },
+ "labeler_notes": [
+  "h11: omega picks among a<b, a=b, b<a; counted as arithmetic, so CLEAN",
+  "h09: a shared block that uses a named lemma in one case and nothing in the other; counted CLEAN because the lemma is named"
+ ],
+ "frozen_at": "667d507",
+ "analyzer_frozen": {
+  "h01": "block proof",
+  "h02": "block proof",
+  "h03": "block proof",
+  "h04": "block proof",
+  "h05": "needs work",
+  "h06": "block proof",
+  "h07": "block proof",
+  "h08": "block proof",
+  "h09": "block proof",
+  "h10": "needs work",
+  "h11": "block proof",
+  "h12": "block proof"
+ },
+ "disagreements": {
+  "h09": "after the round-6 fix (grind keeps its proof in a helper lemma `_proof_1_2`, which the frozen run skipped), `induction h <;> grind [h08]` is flagged: automation beyond the toolbox closes the step case, the same rule as for one goal and the same call the AI-set labeler made for ai_sum_reverse. This labeler called it CLEAN and noted it as ambiguous."
+ }
+}

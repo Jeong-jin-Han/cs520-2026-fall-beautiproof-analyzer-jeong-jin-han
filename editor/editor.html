@@ -1,0 +1,379 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BeautiProof · blocks</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+body{font:15px/1.5 system-ui,sans-serif;margin:0;color:#1d1d1f;background:#fafafa}
+header{padding:.8rem 1.4rem;border-bottom:1px solid #e5e5e5;background:#fff;display:flex;gap:1.2rem;align-items:baseline;flex-wrap:wrap}
+header h1{font-size:1.05rem;margin:0} .legend{font-size:.8em;color:#555}
+.chip{display:inline-block;width:.8em;height:.8em;border-radius:2px;border:1px solid;margin:0 .25rem 0 .6rem;vertical-align:-1px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 23rem;gap:1.2rem;padding:1rem 1.4rem;align-items:start}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid #e5e5e5;border-radius:10px;padding:.9rem 1rem;margin-bottom:1rem}
+.card h2{font-size:1rem;margin:0 0 .2rem} .stmt{overflow-x:auto;margin-bottom:.6rem}
+.blk{position:relative;width:fit-content;max-width:100%;padding:.35rem .7rem;border:1px solid;border-radius:7px;margin-top:-1px;overflow-x:auto}
+.blk::before{content:"";position:absolute;top:-1px;left:16px;width:18px;height:5px;background:#fff;border:1px solid;border-color:inherit;border-top:none;border-radius:0 0 5px 5px}
+.logic{background:#ffe8c7;border-color:#e0901a}.defn{background:#dde9ff;border-color:#4a86e8}.lemma{background:#efe2ff;border-color:#8e5bd9}
+.bg{background:#dcf3dc;border-color:#43a843}.hyp{background:#f1f1f1;border-color:#9a9a9a}.mine{background:#fff3f8;border-color:#d6457f}
+.cblk{width:fit-content;max-width:100%;border:1px solid;border-radius:7px;margin-top:-1px}
+.cblk>.blk{border:none;background:none}.cblk>.blk::before{display:none}
+.cslot{margin-left:1.2rem;padding:.35rem .4rem .35rem .5rem;background:#fff;border-radius:6px 0 0 6px}
+.cfoot{height:.5rem} .tag{font-size:.82em;color:#7a5a2a;font-weight:600;margin:.25rem 0 .1rem;cursor:pointer}
+.tag.closed::after{content:" ▸ folded";color:#aaa;font-weight:400}
+.slot{border:2px dashed #c9c9c9;border-radius:8px;padding:.4rem .7rem;margin-top:-1px;min-width:14rem;width:fit-content;max-width:100%;cursor:pointer;background:#fcfcfc}
+.slot.focus{border-color:#ea580c;background:#fff7ed} .slot.over{border-color:#16a34a;background:#f0fdf4}
+.slot .g{overflow-x:auto} .slot .hint{font-size:.8em;color:#999}
+.given{font-size:.82em;color:#666}
+.x,.save{margin-left:.5rem;color:#999;cursor:pointer;font-size:.9em} .x:hover{color:#b91c1c} .save:hover{color:#d6457f}
+.tex{font:13px ui-monospace,monospace;width:16rem;margin:.2rem 0 0;border:1px solid #ccc;border-radius:4px;padding:.15rem .35rem;display:block}
+.texprev{font-size:.85em;color:#333;margin-top:.15rem} .lp{font:12px ui-monospace,monospace;color:#777}
+aside{position:sticky;top:1rem} aside .card{max-height:calc(100vh - 2rem);overflow:auto}
+aside h3{font-size:.92rem;margin:.2rem 0 .4rem} .pal .blk{cursor:grab;margin:.45rem 0;display:block}
+.star{font-size:.78em;color:#15803d;font-weight:600;margin-left:.4rem} .why{font-size:.8em;color:#7a5a2a}
+.empty{color:#999;font-size:.9em}
+pre{background:#f6f6f6;border-radius:6px;padding:.6rem;font-size:.84em;overflow-x:auto;margin:.5rem 0 0}
+.status{font-size:.85em;margin-top:.5rem} .done{color:#15803d;font-weight:600} .open{color:#b45309} .msg{color:#555;margin-left:.5rem}
+button{font:inherit;font-size:.82em;border:1px solid #ccc;background:#fff;border-radius:5px;padding:.1rem .5rem;cursor:pointer;margin-left:.5rem}
+textarea{width:100%;height:8rem;font:12px ui-monospace,monospace}
+</style></head><body>
+<header><h1 id="title">BeautiProof · blocks</h1>
+<span class="legend"><i class="chip logic"></i>logic<i class="chip defn"></i>definition<i class="chip lemma"></i>lemma<i class="chip bg"></i>routine<i class="chip hyp"></i>hypothesis<i class="chip mine"></i>my tactic</span>
+<span class="legend" id="mode"></span></header>
+<main><div id="ws"></div><aside><div class="card">
+<h3 id="palTitle">Suggested blocks</h3><div class="pal" id="pal"><div class="empty">Pick an empty slot.</div></div>
+<h3>My tactics <button id="export">export as Lean macros</button></h3><div class="pal" id="lib"></div><div id="exportBox"></div>
+</div></aside></main>
+<script>
+const DATA = /*DATA*/;
+const LIVE = location.protocol.startsWith('http');   // served by editor/serve.py: can ask Lean
+let focus = null;                                     // {t, node}
+let LIB = JSON.parse(localStorage.getItem('beautiproof.lib') || '[]');
+const ws = document.getElementById('ws'), pal = document.getElementById('pal'), libEl = document.getElementById('lib');
+document.getElementById('title').textContent = 'BeautiProof · blocks · ' + DATA.file.split('/').pop();
+document.getElementById('mode').textContent = LIVE ? 'live: Lean answers every block you place'
+  : 'click an empty slot, then drag (or click) a block into it · run editor/serve.py for live Lean';
+
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const m = tex => '\\(' + tex + '\\)';
+
+/* ---------- LaTeX → Lean (what a mathematician types → what Lean reads) ---------- */
+function callsToApp(s){
+  let out = '', i = 0;
+  while (i < s.length) {
+    const mm = /^[A-Za-z_][A-Za-z0-9_'.]*\(/.exec(s.slice(i));
+    if (mm && (i === 0 || !/[A-Za-z0-9_'.]/.test(s[i-1]))) {
+      const name = mm[0].slice(0, -1); let j = i + mm[0].length, depth = 1, args = [], cur = '';
+      for (; j < s.length; j++) {
+        const c = s[j];
+        if (c === '(') depth++;
+        if (c === ')' && --depth === 0) break;
+        if (c === ',' && depth === 1) { args.push(cur); cur = ''; } else cur += c;
+      }
+      args.push(cur);
+      out += '(' + name + ' ' + args.map(a => '(' + callsToApp(a.trim()) + ')').join(' ') + ')';
+      i = j + 1;
+    } else { out += s[i]; i++; }
+  }
+  return out;
+}
+function latexToLean(src, node){
+  const names = Object.fromEntries(node.names || []), locals = new Set(node.locals || []);
+  let s = src;
+  const rules = [[/\\left|\\right/g, ''], [/\\[,;!: ]|~/g, ' '], [/\\mathbin\{\+\\!\\!\+\}/g, ' ++ '],
+    [/\\(mathsf|mathit|mathrm|text|operatorname)\{([^{}]*)\}/g, '$2'],
+    [/\\leq?(?![a-z])/g, '≤'], [/\\geq?(?![a-z])/g, '≥'], [/\\neq?(?![a-z])/g, '≠'], [/\\(land|wedge)(?![a-z])/g, '∧'],
+    [/\\(lor|vee)(?![a-z])/g, '∨'], [/\\(lnot|neg)(?![a-z])/g, '¬'], [/\\(to|rightarrow|implies)(?![a-z])/g, '→'],
+    [/\\(iff|leftrightarrow)(?![a-z])/g, '↔'], [/\\(cdot|times)(?![a-z])/g, '*'], [/\\forall(?![a-z])/g, '∀'],
+    [/\\exists(?![a-z])/g, '∃'], [/\\emptyset(?![a-z])/g, '∅'], [/\[\s*\]/g, '[]']];
+  for (const [a, b] of rules) s = s.replace(a, b);
+  s = s.replace(/\{/g, '(').replace(/\}/g, ')');
+  s = callsToApp(s);
+  s = s.replace(/[A-Za-z_][A-Za-z0-9_'.]*/g, w => (!locals.has(w) && names[w] && names[w] !== w) ? names[w] : w);
+  return s.replace(/\s+/g, ' ').trim();
+}
+
+/* ---------- cost of finishing: the ★ recommendation ---------- */
+function cost(n){
+  if (n._c !== undefined) return n._c;
+  n._c = n.routine ? 0 : Math.min(Infinity, ...n.suggs.map(scost));
+  return n._c;
+}
+function scost(s){ return s.input ? Infinity : 1 + s.kids.reduce((a, k) => a + cost(k), 0); }
+function clearMemo(n){ delete n._c; (n.suggs || []).forEach(s => s.kids.forEach(clearMemo)); }
+function bestIndex(n){ let bi = -1, bc = Infinity; n.suggs.forEach((s, i) => { const c = scost(s); if (c < bc) { bc = c; bi = i; } }); return bi; }
+
+/* ---------- Lean text; `marks` remember which line each open goal's `sorry` is on ---------- */
+function inputLean(n, s){ return s.lean.replace('▢', latexToLean(n.inputVal || '_', n)); }
+function build(n, ind, b){
+  const pad = ' '.repeat(ind);
+  const line = (txt, mark) => { if (mark) b.marks.push(Object.assign({off: b.lines.length}, mark)); b.lines.push(pad + txt); };
+  if (n.chosen === undefined) { n.routine ? line(n.routine) : line('sorry', {kind: 'slot', n}); return; }
+  const s = n.suggs[n.chosen];
+  if (s.input) {                                   // typed but not yet checked by Lean
+    line(inputLean(n, s));
+    if (s.shape === 'have') { line('  sorry', {kind: 'part', n, s, part: 0}); line('sorry', {kind: 'part', n, s, part: 1}); }
+    else line('all_goals sorry', {kind: 'part', n, s, part: 0});
+    return;
+  }
+  // every case closes by routine: one line, `t <;> routine` (a block proof, not a buried decision)
+  const allRoutine = s.kids.length >= 2 && s.kids.every(k => k.chosen === undefined && k.routine);
+  if (allRoutine) {
+    const rs = [...new Set(s.kids.map(k => k.routine))];
+    line(s.lean + ' <;> ' + (rs.length === 1 ? rs[0] : '(first | ' + rs.map(r => '(' + r + '; done)').join(' | ') + ')'));
+    return;
+  }
+  line(s.lean);
+  const kid = (k, i2) => { if (k.pre) b.lines.push(' '.repeat(i2) + k.pre); build(k, i2, b); };
+  if (s.shape === 'have' && s.kids.length === 2) { kid(s.kids[0], ind + 2); kid(s.kids[1], ind); return; }
+  if (s.kids.length === 1) { kid(s.kids[0], ind); return; }
+  for (const k of s.kids) { line(k.header || 'case _ =>'); kid(k, ind + 2); }
+}
+function gen(n, ind){ const b = {lines: [], marks: []}; build(n, ind, b); return b.lines; }
+function openGoals(n){
+  if (n.chosen === undefined) return n.routine ? 0 : 1;
+  const s = n.suggs[n.chosen];
+  return s.input ? 1 : s.kids.reduce((a, k) => a + openGoals(k), 0);
+}
+
+/* ---------- rendering: a Curry–Howard tree of blocks ---------- */
+function blockHTML(t, n, path, s){
+  const save = s.input ? '' : `<span class="save" title="save to My tactics" data-t="${t}" data-p="${path}">☆</span>`;
+  let body = s.phrase.replace('▢', s.input ? '<span class="lp">▢</span>' : '▢');
+  if (s.input) body += `<input class="tex" data-t="${t}" data-p="${path}" placeholder="LaTeX, e.g. k + 2 + n = (k + n) + 2" value="${esc(n.inputVal || '')}">
+    <div class="texprev" data-prev="${t}:${path}"></div><div class="lp" data-lean="${t}:${path}"></div>`;
+  return `<div class="blk ${s.cat}" title="${esc(s.lean)}">${body}${save}<span class="x" title="remove" data-t="${t}" data-p="${path}">×</span></div>`;
+}
+function slotHTML(t, n, path){
+  if (n.chosen === undefined) {
+    if (n.routine) return `<div class="blk bg" title="${esc(n.routine)}">✓ routine</div>`;
+    const f = focus && focus.node === n ? ' focus' : '';
+    const given = n.hyps.length ? `<div class="given">given ${n.hyps.slice(0, 3).map(m).join(', ')}${n.hyps.length > 3 ? ' …' : ''}</div>` : '';
+    const hint = n.more ? (LIVE ? 'click to ask Lean for blocks' : 'explored this far — run editor/serve.py to go on')
+               : (n.suggs.length ? 'drop a block here' : 'no block applies');
+    return `<div class="slot${f}" data-t="${t}" data-p="${path}">${given}<div class="g">${m(n.goal)}</div><div class="hint">${hint}</div></div>`;
+  }
+  const s = n.suggs[n.chosen], block = blockHTML(t, n, path, s);
+  if (s.input || s.kids.length === 0) return block;
+  if (s.shape === 'have' && s.kids.length === 2)
+    return block + `<div class="cslot"><div class="tag">proof of the claim</div>${slotHTML(t, s.kids[0], path + '.0')}</div>` + slotHTML(t, s.kids[1], path + '.1');
+  if (s.kids.length === 1) return block + slotHTML(t, s.kids[0], path + '.0');
+  const tagOf = k => esc((k.header.split(' ')[1] || '').replace('_', ''));
+  const routine = s.kids.filter(k => k.chosen === undefined && k.routine);
+  const rest = s.kids.map((k, i) => [k, i]).filter(([k]) => !(k.chosen === undefined && k.routine));
+  const rline = routine.length ? `<div class="blk bg" title="${esc(routine.map(k => k.routine).join('\n'))}">${routine.length === s.kids.length ? 'all ' : ''}${routine.length} case${routine.length > 1 ? 's' : ''} (${routine.map(tagOf).join(', ')}) ✓ routine</div>` : '';
+  const cases = rline + rest.map(([k, i]) => {
+    const folded = k.folded ? ' closed' : '';
+    return `<div class="tag${folded}" data-fold="${t}" data-p="${path}.${i}">${tagOf(k) || 'case'}</div>` + (k.folded ? '' : slotHTML(t, k, path + '.' + i));
+  }).join('');
+  return `<div class="cblk ${s.cat}">${block}<div class="cslot">${cases}</div><div class="cfoot"></div></div>`;
+}
+function nodeAt(t, path){
+  let n = DATA.theorems[t].root;
+  for (const i of path.split('.').slice(1)) n = n.suggs[n.chosen].kids[+i];
+  return n;
+}
+function render(){
+  ws.innerHTML = DATA.theorems.map((th, t) => {
+    const open = openGoals(th.root);
+    return `<div class="card"><h2>${esc(th.name)}</h2><div class="stmt">${m(th.statement)}</div>${slotHTML(t, th.root, 'r')}
+      <div class="status">${open === 0 ? '<span class="done">✓ complete: every goal is closed</span>' : `<span class="open">${open} goal(s) open</span>`}
+      <button data-copy="${t}">copy Lean</button><button data-auto="${t}">★ follow the recommendation</button>${LIVE ? `<button data-live="${t}">↻ ask Lean</button>` : ''}${th.msg ? `<span class="msg">${esc(th.msg)}</span>` : ''}</div>
+      <pre data-code="${t}">${esc(th.header)}\n${esc(gen(th.root, th.col).join('\n'))}</pre></div>`;
+  }).join('');
+  ws.querySelectorAll('input.tex').forEach(updatePreview);
+  renderPalette(); renderLib();
+  // offline (no CDN): keep the LaTeX source readable instead of stopping
+  if (typeof renderMathInElement === 'function')
+    renderMathInElement(document.body, {delimiters: [{left: '\\(', right: '\\)', display: false}], throwOnError: false});
+}
+function updatePreview(inp){
+  const key = inp.dataset.t + ':' + inp.dataset.p, n = nodeAt(+inp.dataset.t, inp.dataset.p);
+  const prev = ws.querySelector(`[data-prev="${key}"]`), lean = ws.querySelector(`[data-lean="${key}"]`);
+  if (inp.value) { try { katex.render(inp.value, prev, {throwOnError: false}); } catch (e) { prev.textContent = inp.value; } lean.textContent = '→ Lean: ' + latexToLean(inp.value, n); }
+  else { prev.textContent = ''; lean.textContent = ''; }
+}
+function renderPalette(){
+  if (!focus) { pal.innerHTML = '<div class="empty">Pick an empty slot.</div>'; document.getElementById('palTitle').textContent = 'Suggested blocks'; return; }
+  const n = focus.node;
+  document.getElementById('palTitle').innerHTML = 'Suggested blocks for ' + m(n.goal);
+  const order = n.suggs.map((s, i) => [s, i]).filter(([s]) => !s.mine).sort((a, b) => scost(a[0]) - scost(b[0]));
+  const best = order.length ? scost(order[0][0]) : Infinity;
+  pal.innerHTML = order.length ? order.map(([s, i]) => {
+    const c = scost(s);
+    const tag = c === best && c < Infinity ? `<span class="star">★ recommended · ${c} block${c > 1 ? 's' : ''} to finish</span>`
+              : c < Infinity ? `<span class="star" style="color:#666">${c} blocks to finish</span>`
+              : s.input ? `<span class="star" style="color:#666">you write this in LaTeX</span>` : '';
+    return `<div class="blk ${s.cat}" draggable="true" data-i="${i}">${s.phrase}${tag}${s.why ? `<div class="why">${esc(s.why)}</div>` : ''}</div>`;
+  }).join('') : '<div class="empty">No block applies here.</div>';
+}
+
+/* ---------- My tactics: save a block (or a straight run of blocks), reuse it, export it ---------- */
+function runFrom(n){                                  // the straight run of placed blocks starting here
+  const steps = [];
+  for (let k = n; k && k.chosen !== undefined; ) {
+    const s = k.suggs[k.chosen]; if (s.input) break;
+    steps.push(s);
+    if (s.kids.length !== 1) break;
+    k = s.kids[0];
+  }
+  return steps;
+}
+function saveBlock(n){
+  const steps = runFrom(n); if (!steps.length) return;
+  const plain = x => x.replace(/\\\(|\\\)/g, '').replace(/\\mathit\{([^}]*)\}|\\mathsf\{([^}]*)\}/g, '$1$2');
+  const name = 'bp_' + plain(steps[0].phrase).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 24);
+  LIB.push({name, cat: steps[0].cat, phrase: steps.map(s => s.phrase).join(' → '), lean: steps.map(s => s.lean).join('; ')});
+  localStorage.setItem('beautiproof.lib', JSON.stringify(LIB));
+}
+function renderLib(){
+  libEl.innerHTML = LIB.length ? LIB.map((x, i) => `<div class="blk mine" data-lib="${i}" title="${esc(x.lean)}"><b>${esc(x.name)}</b> · ${x.phrase}</div>`).join('')
+    : '<div class="empty">☆ on a placed block saves it (with the blocks under it) here.</div>';
+}
+function useLib(i){
+  if (!focus) return;
+  const x = LIB[i], n = focus.node;
+  n.suggs.push({phrase: `<b>${esc(x.name)}</b>`, cat: 'mine', lean: x.lean, why: '', input: true, shape: 'custom', kids: [], mine: true});
+  n.chosen = n.suggs.length - 1;
+  const t = focus.t; focus = null; render(); expand(t);
+}
+document.getElementById('export').onclick = () => {
+  const txt = LIB.map(x => `macro "${x.name}" : tactic => \`(tactic| (${x.lean}))`).join('\n');
+  document.getElementById('exportBox').innerHTML = `<textarea readonly>${esc(txt || '-- nothing saved yet')}</textarea>`;
+};
+
+/* ---------- live: put the Lean built so far in the file and ask Lean ---------- */
+async function expand(t){
+  const th = DATA.theorems[t];
+  if (!LIVE) { th.msg = 'not checked: open with editor/serve.py to let Lean check this'; render(); return; }
+  th.msg = 'asking Lean…'; render();
+  const b = {lines: [], marks: []}; build(th.root, th.col, b);
+  try {
+    const r = await fetch('/expand', {method: 'POST', body: JSON.stringify({t, proof: b.lines.join('\n')})});
+    const {nodes, errors} = await r.json();
+    if (errors.length) { th.msg = errors.join(' · ').slice(0, 300); render(); return; }
+    const at = off => nodes.filter(x => x.rel === off).map(x => Object.assign(x, {header: '', pre: ''}));
+    for (const mk of b.marks) {
+      const got = at(mk.off);
+      if (mk.kind === 'slot') { if (got[0]) Object.assign(mk.n, got[0], {header: mk.n.header, pre: mk.n.pre}); continue; }
+      const s = mk.s;
+      if (mk.part === 0) { s._parts = []; }
+      s._parts[mk.part] = got;
+      const done = s.shape === 'have' ? s._parts.length === 2 : true;
+      if (!done) continue;
+      const typed = mk.n.inputVal || '';
+      s.lean = inputLean(mk.n, s);
+      s.phrase = s.phrase.replace('▢', typed ? m(typed) : '');
+      s.kids = s.shape === 'have' ? [s._parts[0][0], s._parts[1][0]].filter(Boolean) : s._parts[0];
+      s.input = false; delete s._parts;
+    }
+    clearMemo(th.root);
+    th.msg = 'checked by Lean';
+  } catch (e) { th.msg = 'live server not reachable'; }
+  focus = nextOpen(t);
+  render();
+}
+
+/* ---------- interaction ---------- */
+function choose(i){
+  if (!focus) return;
+  const n = focus.node, t = focus.t;
+  n.chosen = i;
+  focus = nextOpen(t);
+  render();
+  if (n.suggs[i].input) { const inp = ws.querySelector('input.tex'); if (inp) inp.focus(); }
+}
+function nextOpen(t){
+  const walk = n => {
+    if (n.chosen === undefined) return n.routine ? null : n;
+    const s = n.suggs[n.chosen]; if (s.input) return null;
+    for (const k of s.kids) { const r = walk(k); if (r) return r; }
+    return null;
+  };
+  const n = walk(DATA.theorems[t].root);
+  return n ? {t, node: n} : null;
+}
+function autoComplete(t){
+  for (let f = nextOpen(t), guard = 0; f && guard < 200; f = nextOpen(t), guard++) {
+    const i = bestIndex(f.node);
+    if (i < 0) break;
+    f.node.chosen = i;
+  }
+  focus = nextOpen(t);
+}
+function clear(n){ delete n.chosen; delete n.inputVal; n.suggs = n.suggs.filter(s => !s.mine); }
+ws.addEventListener('click', e => {
+  const x = e.target.closest('.x');
+  if (x) { const n = nodeAt(+x.dataset.t, x.dataset.p); clear(n); clearMemo(DATA.theorems[+x.dataset.t].root); focus = {t: +x.dataset.t, node: n}; render(); return; }
+  const sv = e.target.closest('.save');
+  if (sv) { saveBlock(nodeAt(+sv.dataset.t, sv.dataset.p)); render(); return; }
+  const fd = e.target.closest('[data-fold]');
+  if (fd) { const n = nodeAt(+fd.dataset.fold, fd.dataset.p); n.folded = !n.folded; render(); return; }
+  const lv = e.target.closest('[data-live]');
+  if (lv) { expand(+lv.dataset.live); return; }
+  const a = e.target.closest('[data-auto]');
+  if (a) { autoComplete(+a.dataset.auto); render(); return; }
+  const c = e.target.closest('[data-copy]');
+  if (c) { const th = DATA.theorems[+c.dataset.copy]; navigator.clipboard && navigator.clipboard.writeText(th.header + '\n' + gen(th.root, th.col).join('\n')); return; }
+  const sl = e.target.closest('.slot');
+  if (sl) { focus = {t: +sl.dataset.t, node: nodeAt(+sl.dataset.t, sl.dataset.p)}; render(); if (LIVE && focus.node.more) expand(focus.t); }
+});
+ws.addEventListener('input', e => {
+  if (!e.target.classList.contains('tex')) return;
+  const t = +e.target.dataset.t, n = nodeAt(t, e.target.dataset.p);
+  n.inputVal = e.target.value; updatePreview(e.target);
+  const th = DATA.theorems[t];
+  ws.querySelector(`[data-code="${t}"]`).textContent = th.header + '\n' + gen(th.root, th.col).join('\n');
+});
+ws.addEventListener('change', e => { if (e.target.classList.contains('tex')) expand(+e.target.dataset.t); });
+pal.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) choose(+b.dataset.i); });
+libEl.addEventListener('click', e => { const b = e.target.closest('[data-lib]'); if (b) useLib(+b.dataset.lib); });
+for (const el of [pal, libEl]) el.addEventListener('dragstart', e => {
+  const b = e.target.closest('[data-i],[data-lib]');
+  if (b) e.dataTransfer.setData('text/plain', b.dataset.i !== undefined ? 'i' + b.dataset.i : 'l' + b.dataset.lib);
+});
+ws.addEventListener('dragover', e => { const sl = e.target.closest('.slot'); if (sl) { e.preventDefault(); sl.classList.add('over'); } });
+ws.addEventListener('dragleave', e => { const sl = e.target.closest('.slot'); if (sl) sl.classList.remove('over'); });
+ws.addEventListener('drop', e => {
+  const sl = e.target.closest('.slot'); if (!sl) return; e.preventDefault();
+  focus = {t: +sl.dataset.t, node: nodeAt(+sl.dataset.t, sl.dataset.p)};
+  const d = e.dataTransfer.getData('text/plain');
+  d[0] === 'l' ? useLib(+d.slice(1)) : choose(+d.slice(1));
+});
+
+/* ---------- self-tests used by smoke/gate.py ---------- */
+const report = (id, ok, extra = '') => document.body.insertAdjacentHTML('beforeend', `<div id="${id}">${ok ? 'OK' : 'FAIL'} ${esc(extra)}</div>`);
+const hash = location.hash;
+if (hash === '#play') DATA.theorems.forEach((_, t) => autoComplete(t));
+focus = nextOpen(0);
+render();
+if (hash === '#latextest') {
+  const node = {names: [['succ', 'TM.Tm.succ'], ['Even', 'Even']], locals: ['t', 'k', 'n', 'x', 'y']};
+  const cases = [['\\mathsf{succ}\\,t', 'TM.Tm.succ t'], ['k + 2 + n = (k + n) + 2', 'k + 2 + n = (k + n) + 2'],
+    ['x \\le y \\land y \\le x', 'x ≤ y ∧ y ≤ x'], ['\\lnot \\mathsf{Even}\\,1', '¬ Even 1'], ['f(x, y + 1)', '(f (x) (y + 1))'],
+    ['\\forall x, x \\geq 0', '∀ x, x ≥ 0'], ['0', '0']];
+  const bad = cases.filter(([a, b]) => latexToLean(a, node) !== b).map(([a, b]) => `${a} ↦ ${latexToLean(a, node)} (want ${b})`);
+  report('latextest', bad.length === 0, bad.join(' | '));
+}
+if (hash === '#livetest' || hash === '#livetest2') (async () => {
+  // livetest: a witness; livetest2: a claim — typed in LaTeX, checked by Lean, then ★ to the end
+  const kind = hash === '#livetest' ? 'exists' : 'have';
+  const t = DATA.theorems.findIndex(th => th.name === (kind === 'exists' ? 'exists_even' : 'add_two'));
+  const n = DATA.theorems[t].root;
+  n.chosen = n.suggs.findIndex(s => s.input && s.shape === kind);
+  n.inputVal = kind === 'exists' ? '0' : 'k + 2 + n = (k + n) + 2';
+  await expand(t);
+  autoComplete(t);
+  report(hash.slice(1), openGoals(n) === 0, DATA.theorems[t].msg || '');
+  document.body.insertAdjacentHTML('beforeend', `<pre id="livecode">${esc(gen(n, DATA.theorems[t].col).join('\n'))}</pre>`);
+})();
+if (hash === '#libtest') {
+  localStorage.removeItem('beautiproof.lib'); LIB = [];
+  const t = DATA.theorems.findIndex(th => th.name === 'even_four');
+  autoComplete(t);
+  saveBlock(DATA.theorems[t].root);
+  document.getElementById('export').click();
+  const txt = document.querySelector('#exportBox textarea').value;
+  report('libtest', LIB.length === 1 && /macro "bp_[a-z0-9_]+" : tactic => `\(tactic\| \(apply Even\.ss; apply Even\.ss; apply Even\.zero\)\)/.test(txt), txt);
+}
+</script></body></html>

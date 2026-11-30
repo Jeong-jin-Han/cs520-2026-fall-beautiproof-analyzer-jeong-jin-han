@@ -1,0 +1,21 @@
+<!doctype html><html><head><meta charset="utf-8"><title>BeautiProof demo</title><style>
+body{font:15px/1.55 system-ui,sans-serif;max-width:52rem;margin:2rem auto;padding:0 1rem;color:#1d1d1f}
+h1{font-size:1.4rem;margin-bottom:.2rem} .sub{color:#555;margin-top:0} table{border-collapse:collapse;width:100%;margin:.8rem 0}
+td,th{padding:.35rem .6rem;border-bottom:1px solid #eee;text-align:left} th{font-weight:500;color:#666;font-size:.9em}
+.go{color:#15803d;font-weight:600} .no{color:#b91c1c;font-weight:600} code{font-size:.88em} ul{margin:.3rem 0}
+.card{border:1px solid #e5e5e5;border-radius:8px;padding:.8rem 1rem;margin:1rem 0}</style></head><body>
+<h1>BeautiProof</h1><p class="sub">The kernel checks that a proof is correct. We check that a person can follow it:
+a proof is beautiful when it already is its block proof — every decision shows, only routine work is left to automation.</p>
+<video src="demo.mp4" controls muted playsinline preload="metadata" style="width:100%;border:1px solid #e5e5e5;border-radius:8px"></video>
+<p class="sub">Demo (70 s): <code>--grade</code> → block report → live editor (Lean answers) → My tactics</p>
+<img src="pair.png" style="max-width:100%;border:1px solid #e5e5e5;border-radius:8px">
+<pre style="background:#f6f6f6;padding:.5rem .7rem;border-radius:6px;font-size:.82em;overflow-x:auto">$ beautiproof Pairs.lean --grade      # exit 1: something is hidden
+{&quot;theorem&quot;: &quot;even_add_messy&quot;, &quot;verdict&quot;: &quot;needs work&quot;, &quot;hiddenLeaps&quot;: [{&quot;line&quot;: 32, &quot;hiddenCases&quot;: [{&quot;uses&quot;: [&quot;Nat.add_right_comm&quot;, &quot;Even.ss&quot;], &quot;case&quot;: &quot;ss&quot;}]}]}</pre>
+<p>smoke gate: <span class="go">GO</span> · verdict: sound 29/29 (buried 4, tricks 25); complete 13/13 (clean 4, control pairs 9); ai_blind: hides 5/5 flagged, clean 7/7 pass; heldout: hides 2/2 flagged, clean 9/10 pass (frozen first run: 12/12); adapted: flagged 5/5; line-shape rule 0/5; adversarial: bypasses right 68/69 (before the fixes 17/69); baseline_ai: line-shape rule: hides 5/5, clean 6/7; baseline_heldout: line-shape rule: hides 2/2, clean 8/10; baseline_pairs: line-shape rule: sound 17/29, complete 11/13; baseline_adversarial: line-shape rule: 42/69 · <a href="gate.txt">log</a></p>
+<table><tr><th>proof file</th><th>block proofs</th><th>hidden decisions</th><th>steps</th><th>decisions shown</th><th>routine</th><th>💡 hints</th></tr><tr><td><a href='pairs.html'>contrast pairs (Pairs.lean)</a></td><td>22/48</td><td>34</td><td>92</td><td><b>40</b> (43%)</td><td>32%</td><td>0</td></tr><tr><td><a href='fixture.html'>examples (Flow.lean)</a></td><td>8/8</td><td>0</td><td>25</td><td><b>7</b> (28%)</td><td>40%</td><td>0</td></tr><tr><td><a href='practice.html'>practice file (examples/Practice.lean)</a></td><td>10/10</td><td>0</td><td>50</td><td><b>14</b> (28%)</td><td>66%</td><td>0</td></tr></table>
+<div class="card"><b>Block editor</b> — drag the suggested blocks; Lean is generated and every ★ path is kernel-checked by the gate<br>
+<a href="editor-fixture.html">examples</a> · <a href="editor-practice.html">practice goals</a> · <a href="editor-practice.html#play">practice, ★ followed</a></div>
+<div class="card"><b>Verified refactor</b> — examples/Practice.lean · <span class="go">GO</span><br>
+D1 obtain chains: 1 · lines 121 → 116    · <a href="refactor-diff.txt">diff</a><ul><li>PASS  original elaborates</li><li>PASS  rewrite elaborates (no errors)</li><li>PASS  every statement unchanged</li><li>PASS  something was rewritten</li></ul>
+<b>Repeated templates</b> (candidates to register as a tactic)<ul></ul></div>
+</body></html>

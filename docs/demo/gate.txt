@@ -1,0 +1,150 @@
+G1 roles and reasons — smoke/fixtures/Flow.lean
+  PASS  analyzer exits 0
+  PASS  fixture has no Lean errors
+  PASS  L13 role DECIDE
+  PASS  L13 why ~ `List.append` recurses on `xs`
+  PASS  L13 why ~ `ys` would get stuck
+  PASS  L14 role mech
+  PASS  L16 role mech
+  PASS  L17 role mech
+  PASS  L20 role DECIDE
+  PASS  L20 why ~ generalize `acc`
+  PASS  L21 role mech
+  PASS  L23 role mech
+  PASS  L24 role mech
+  PASS  L25 role mech
+  PASS  L28 role DECIDE
+  PASS  L35 role DECIDE
+  PASS  L35 why ~ derivation
+  PASS  L36 role mech
+  PASS  L38 role frame
+  PASS  L39 role DECIDE
+  PASS  L40 role frame
+  PASS  L43 role frame
+  PASS  L44 role mech
+  PASS  L47 role DECIDE
+  PASS  L48 role frame
+  PASS  L51 role frame
+  PASS  L52 role frame
+  PASS  L53 role frame
+  PASS  L56 role DECIDE
+  PASS  L57 role frame
+G2 HTML report
+  PASS  html written
+  PASS  has rendered math
+  PASS  has folds
+  PASS  no raw Lean in the main view
+  PASS  C-blocks for branches
+  PASS  colour by knowledge kind
+  PASS  no empty case slots
+  PASS  no blank 'Unpack:'
+  PASS  decisions inside branches fold
+  PASS  stacked blocks
+  PASS  reads like a proof
+  PASS  one section per theorem
+  PASS  no converter fallback '?'
+G7 the verdict, judged like Expecto (safe / complete)
+  PASS  --grade exits 1 when something is hidden
+  PASS  safe: buried decisions and tricks are flagged (29/29)
+  PASS  complete: clean proofs and routine-only short proofs pass (13/13)
+  PASS  every honest theorem of the file passes, helpers included (25/25)
+  PASS  every buried case names what its proof term uses
+G7b the report says what --grade says
+  PASS  every theorem's badge matches its --grade verdict
+  PASS  every hole is drawn as a hole (3/3)
+G9 proofs written by an AI prover, against blind labels
+  PASS  safe: proofs the labeler says hide a decision are flagged (5/5)
+  PASS  complete: proofs the labeler calls clean pass (7/7)
+  PASS  a buried case names what that case's own term uses
+G9b held-out proofs: new definitions, labels written after the verdicts were frozen
+  PASS  disagreements with the blind labels are exactly the documented ones (['h09'])
+G9c the hiding AI proofs rewritten by someone who knows the line-shape rule
+  PASS  every rewritten hiding proof is still flagged (5/5)
+G9d an agent that sees only --grade repairs the hiding AI proofs
+  PASS  the repaired file is all block proofs (--grade exits 0)
+  PASS  the repair changed no statement, definition or axiom (--sigs identical)
+G10 adversarial sets: bypasses reviewers wrote against an earlier version, frozen before the fixes
+  PASS  adversarial: judged as intended except the documented misses (34/34)
+  PASS  adversarial7: judged as intended except the documented misses (5/5)
+  PASS  adversarial7ta: judged as intended except the documented misses (47/48)
+  PASS  adversarial8: judged as intended except the documented misses (7/7)
+G8 rewrite oracle — statements, definitions, axioms
+  PASS  original passes
+  PASS  a proof replaced by sorry is rejected
+  PASS  a new axiom is rejected
+  PASS  a changed definition is rejected
+  PASS  a statement changed from Nat to Int is rejected
+  PASS  a changed constructor is rejected
+  PASS  a changed private definition is rejected
+  PASS  a false proof with kernel checking off (quoted option name) is rejected
+  PASS  a tactic redefined by macro_rules is rejected
+  PASS  a tactic redefined by an attribute is rejected
+  PASS  macro_rules only in a comment is accepted
+  PASS  a proof-only change is accepted
+  PASS  a proof-only change with other standard axioms is accepted
+G8b --grade does not trust a file Lean was talked out of checking
+  PASS  a false proof with kernel checking off: the kernel replay rejects it
+  PASS  `decide` redefined by an attribute is reported
+  PASS  a file's own syntax for `omega` is reported
+  PASS  a comment that mentions macro_rules is harmless
+G4 block editor — follow the ★ blocks, then ask Lean (fixture)
+  PASS  editor written
+  PASS  open goals have a ★ path
+  PASS  what the editor writes is itself a block proof (--grade)
+  PASS  Lean accepts the block-built proofs (no errors)
+  PASS  left open: exactly the goals that need typed math
+  PASS  editor is fast (< 40 s)
+G6 editor page — LaTeX → Lean, saved tactics
+  PASS  LaTeX → Lean translation
+  PASS  save blocks → My tactics → Lean macro
+G5 live editor — type a witness in the browser, Lean answers
+  PASS  server starts
+  PASS  Lean returns the next goal
+  PASS  the next goal can be finished
+  PASS  browser: witness typed in LaTeX → Lean → ★ → proof complete
+  PASS  browser: claim typed in LaTeX → Lean → ★ → proof complete
+G11 public practice — examples/, everything the homework showed, no homework needed
+  PASS  Practice.lean --grade: exit 0, every proof a block proof (10/10)
+  PASS  Practice report: witnesses are named
+  PASS  Practice report: derivation induction is named
+  PASS  Practice report: no empty case slots
+  PASS  mem_mirror written with `<;> first` / `simp_all [constructors]` / `grind` is flagged, the constructor named per case
+  PASS  --only grades just the named theorems (full names in the output)
+  PASS  --only also grades the helper the theorem uses; --given leaves a given helper out
+  PASS  --only also grades the student's own helper the named theorem uses
+  PASS  --only with a name that does not exist is its own error (exit 5)
+G4 block editor — follow the ★ blocks, then ask Lean (practice)
+  PASS  editor written
+  PASS  open goals have a ★ path
+  PASS  what the editor writes is itself a block proof (--grade)
+  PASS  Lean accepts the block-built proofs (no errors)
+  PASS  left open: exactly the goal that needs a typed witness
+  PASS  no ★ path cites the original of the exercise
+  PASS  editor is fast (< 40 s)
+  PASS  verified refactor on Practice.lean: the cases chain becomes obtain, Lean re-checks, statements unchanged
+G3 real homework — HW1 Slang/Types.lean
+  PASS  exits 0
+  PASS  under 60 s
+        steps=293 decide=91 frame=109 mech=93 (15.8s)
+  PASS  decisions are a minority (< 50%)
+  PASS  HW1 report: no dagger noise
+  PASS  HW1 report: no echoed reasons
+  PASS  HW1 report: witnesses are named
+  PASS  HW1 report: derivation induction is named
+  PASS  HW1 report: no empty case slots
+  PASS  HW1 --grade: exit 0, nothing untrusted (the notation's macro_rules are its own)
+  PASS  --only/--given grade just the named theorems (full names in the output)
+  PASS  HW1 value_is_nf written with `<;> first`/`simp_all`/`grind` is flagged and names the lemma per case
+G4 block editor — follow the ★ blocks, then ask Lean (hw1)
+  PASS  editor written
+  PASS  open goals have a ★ path
+  PASS  what the editor writes is itself a block proof (--grade)
+  PASS  Lean accepts the block-built proofs (no errors)
+  PASS  no ★ path cites the original of the exercise
+  PASS  editor is fast (< 40 s)
+G3b real homework — HW2, every file
+  PASS  every honest HW2 file grades exit 0 (114/114 block proofs)
+
+metrics {"verdict": "sound 29/29 (buried 4, tricks 25); complete 13/13 (clean 4, control pairs 9)", "baseline_pairs": "line-shape rule: sound 17/29, complete 11/13", "ai_blind": "hides 5/5 flagged, clean 7/7 pass", "baseline_ai": "line-shape rule: hides 5/5, clean 6/7", "heldout": "hides 2/2 flagged, clean 9/10 pass (frozen first run: 12/12)", "baseline_heldout": "line-shape rule: hides 2/2, clean 8/10", "adapted": "flagged 5/5; line-shape rule 0/5", "adversarial": "bypasses right 68/69 (before the fixes 17/69)", "baseline_adversarial": "line-shape rule: 42/69", "editor_fixture": "5/7", "practice_grade": "10/10 block proofs", "editor_practice": "3/4", "hw1_steps": 293, "hw1_decisions": 91, "hw1_grade": "14/14 block proofs", "editor_hw1": "3/3", "hw2_grade": "114/114 block proofs", "fixture_expectations": 28}
+
+GO  (126/126 checks)
