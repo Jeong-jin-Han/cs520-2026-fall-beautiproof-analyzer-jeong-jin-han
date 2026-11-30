@@ -237,8 +237,11 @@ def main():
                 r["places"] = places
                 return self.send(200, json.dumps(r), "application/json")
             t, proof = req.get("t"), req.get("proof")
+            # by name when the page sends one: after a write the server's list moves on, the page's does not
+            if isinstance(req.get("name"), str):
+                t = next((i for i, x in enumerate(state["data"]["theorems"]) if x["name"] == req["name"]), None)
             if not isinstance(t, int) or not 0 <= t < len(state["data"]["theorems"]) or not isinstance(proof, str):
-                return self.refuse(400, "no such goal")
+                return self.refuse(400, "no such goal (already saved?)")
             th = state["data"]["theorems"][t]
             why = not_a_proof(proof, th["col"])
             if why:

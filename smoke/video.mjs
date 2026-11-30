@@ -88,7 +88,8 @@ const OVERLAY = `(() => {
   const cur = add('__cur', '<svg width="24" height="24" viewBox="0 0 24 24"><path d="M3 2 L3 19 L7.6 14.6 L10.8 21.6 L13.8 20.3 L10.6 13.4 L17 13.4 Z" fill="#111" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>');
   cap.style.display = 'none';
   window.__bp = {
-    cap(ko, en) { cap.innerHTML = ko + (en ? '<small>' + en + '</small>' : ''); cap.style.display = ko ? 'block' : 'none'; },
+    cap(ko, en, top) { cap.innerHTML = ko + (en ? '<small>' + en + '</small>' : ''); cap.style.display = ko ? 'block' : 'none';
+      cap.style.top = top ? '0' : 'auto'; cap.style.bottom = top ? 'auto' : '0'; },
     at(x, y) { cur.style.left = x + 'px'; cur.style.top = y + 'px'; },
     ring(x, y) { ring.style.left = (x - 18) + 'px'; ring.style.top = (y - 18) + 'px'; },
   };
@@ -112,7 +113,7 @@ async function go(url) {
   await js(OVERLAY);
   await js(`__bp.at(${cx}, ${cy})`);
 }
-const cap = (ko, en) => js(`__bp.cap(${JSON.stringify(ko)}, ${JSON.stringify(en)})`);
+const cap = (ko, en, top = false) => js(`__bp.cap(${JSON.stringify(ko)}, ${JSON.stringify(en)}, ${top})`);
 async function box(sel) {
   return js(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null;
     const r = e.getBoundingClientRect(); return [r.left + Math.min(r.width / 2, 70), r.top + Math.min(r.height / 2, 18)]; })()`);
@@ -294,39 +295,51 @@ await moveTo(...(await box(`#ws > .card:nth-child(${te + 1}) .status`)));
 await hold(3.0);
 
 // ---------- scene 4: into the file — save the proof, save the tactic, export ----------
-const nextLoad = () => new Promise(r => { const f = m => { if (m.method === 'Page.loadEventFired') { events.splice(events.indexOf(f), 1); r(); } }; events.push(f); });
-async function filmUntil(done, step = 0.5, ms = 120000) {     // real time: each frame lasts as long as it took
-  for (const t0 = Date.now(); Date.now() - t0 < ms; ) {
-    const t1 = Date.now();
-    if (await done()) return (Date.now() - t0) / 1000;
-    try { await shot(step); } catch {}
-    const left = step * 1000 - (Date.now() - t1);
-    if (left > 0) await sleep(left);
+async function filmUntil(done, step = 0.5, ms = 120000, speed = 2, low = false) {   // a wait for Lean, shown at 2× and labelled so
+  await js(`(() => { let b = document.getElementById('__ff'); if (!b) { b = document.createElement('div'); b.id = '__ff';
+    Object.assign(b.style, {position: 'fixed', right: '14px', top: '14px', zIndex: 2147483647, background: '#111', color: '#fff',
+      font: '600 15px/1.2 system-ui, sans-serif', padding: '6px 10px', borderRadius: '6px'}); document.body.appendChild(b); }
+    b.textContent = '⏩ ${speed}× · Lean re-checks the file'; b.style.display = 'block';
+    b.style.top = ${low} ? 'auto' : '14px'; b.style.bottom = ${low} ? '14px' : 'auto'; })()`);
+  try {
+    for (const t0 = Date.now(); Date.now() - t0 < ms; ) {
+      const t1 = Date.now();
+      if (await done()) return (Date.now() - t0) / 1000;
+      try { await shot(step / speed); } catch {}
+      const left = step * 1000 - (Date.now() - t1);
+      if (left > 0) await sleep(left);
+    }
+    throw new Error('timed out while filming');
+  } finally {
+    await js(`(document.getElementById('__ff') || {style: {}}).style.display = 'none'`);
   }
-  throw new Error('timed out while filming');
 }
 await show(`#ws > .card:nth-child(${t4 + 1})`, 'start');
 await cap('반복되는 블록 묶음은 ☆로 "내 전술"에 저장한다', 'Save a run of blocks to My tactics with ☆');
 await click(`.save[data-t="${t4}"][data-p="r"]`, 400);
 await hold(1.6);
 await cap('💾 블록으로 만든 증명을 파일에 저장한다. Lean이 다시 검사한 뒤에만 쓴다', 'Save the proof into the file: it is written only after Lean re-checks it');
-let loaded = false; nextLoad().then(() => { loaded = true; });
 await click(`[data-savefile="${t4}"]`, 300);
-const saveSecs = await filmUntil(async () => loaded);
+const msgOf = t => `(document.querySelectorAll('#ws > .card')[${t}].querySelector('.msg') || {}).textContent || ''`;
+const saveSecs = await filmUntil(async () => (await js(msgOf(t4))).startsWith('✓'));
 console.log(`saved in ${saveSecs.toFixed(1)} s`);
-await js(`new Promise(r => setTimeout(r, 900))`);
-await js(OVERLAY);
-await js(`__bp.at(${cx}, ${cy})`);
-await cap('저장됐다. 이제 내보내면 전술을 파일에 매크로로 쓰고, 같은 단계가 이어진 곳을 모두 그 전술로 바꾼다',
-  'Saved. Export now writes the tactic into the file and uses it wherever its steps follow one another');
-await hold(2.4);
+await hold(1.4);
+await show(`#ws > .card:nth-child(${te + 1})`, 'start');
+await cap('다른 정리의 블록은 그대로 남는다. exists_even도 저장한다', 'The other goals keep their blocks; save exists_even too');
+await click(`[data-savefile="${te}"]`, 300);
+const save2 = await filmUntil(async () => (await js(msgOf(te))).startsWith('✓'));
+console.log(`saved again in ${save2.toFixed(1)} s`);
+await hold(1.4);
+await cap('이제 내보내면 전술을 파일에 매크로로 쓰고, 같은 단계가 이어진 곳을 모두 바꾼다. 파일에 미리 있던 even_six도 같은 단계를 쓴다',
+  'Export writes the tactic into the file and replaces every run of its steps; even_six, already in the file, uses them too', true);
+await hold(2.6);
 await click('#export', 300);
-const exportSecs = await filmUntil(async () => js(`!!document.querySelector('#exportBox .done, #exportBox .open')`));
+const exportSecs = await filmUntil(async () => js(`!!document.querySelector('#exportBox .done, #exportBox .open')`), 0.5, 120000, 2, true);
 console.log(`exported in ${exportSecs.toFixed(1)} s`);
-await cap('Lean이 다시 검사했다: 명제는 그대로, 증명은 여전히 블록 증명. 원본은 .bak으로 남는다',
-  'Lean re-checked it: statements unchanged, still block proofs; the old file is kept as .bak');
+await cap('Lean이 다시 검사했다: 명제는 그대로, 증명은 여전히 블록 증명. 바꿀 때마다 시각을 붙인 백업이 남는다',
+  'Lean re-checked it: statements unchanged, still block proofs; every write keeps a timestamped backup', true);
 await moveTo(...(await box('#exportBox pre.diff')));
-await hold(5.5);
+await hold(6.0);
 
 // ---------- end card ----------
 await go(page('end.html', `<div class="c"><h1>BeautiProof</h1>

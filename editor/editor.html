@@ -179,7 +179,7 @@ function render(){
     const open = openGoals(th.root);
     return `<div class="card"><h2>${esc(th.name)}</h2><div class="stmt">${m(th.statement)}</div>${slotHTML(t, th.root, 'r')}
       <div class="status">${open === 0 ? '<span class="done">✓ complete: every goal is closed</span>' : `<span class="open">${open} goal(s) open</span>`}
-      <button data-copy="${t}">copy Lean</button><button data-auto="${t}">★ follow the recommendation</button>${LIVE ? `<button data-live="${t}">↻ ask Lean</button>` : ''}${LIVE && open === 0 ? `<button data-savefile="${t}">💾 save to the file</button>` : ''}${th.msg ? `<span class="msg">${esc(th.msg)}</span>` : ''}</div>
+      <button data-copy="${t}">copy Lean</button><button data-auto="${t}">★ follow the recommendation</button>${LIVE ? `<button data-live="${t}">↻ ask Lean</button>` : ''}${LIVE && open === 0 && !th.saved ? `<button data-savefile="${t}">💾 save to the file</button>` : ''}${th.msg ? `<span class="msg">${esc(th.msg)}</span>` : ''}</div>
       <pre data-code="${t}">${esc(th.header)}\n${esc(gen(th.root, th.col).join('\n'))}</pre></div>`;
   }).join('');
   ws.querySelectorAll('input.tex').forEach(updatePreview);
@@ -254,7 +254,6 @@ document.getElementById('export').onclick = async () => {
     document.getElementById('wr').outerHTML = r.written
       ? `<div class="done">✓ written to ${esc(r.file)}: ${r.places} place${r.places === 1 ? ' now uses' : 's now use'} the tactic. Lean re-checked: statements unchanged, still block proofs (backup ${esc(r.backup)}).</div><pre class="diff">${diffHTML(r.diff)}</pre><button onclick="location.reload()">↻ reload</button>`
       : `<div class="open">✗ not written: ${esc(r.why)}</div>`;
-    if (r.written) STALE = true;
   } catch (e) { document.getElementById('wr').textContent = 'live server not reachable'; }
 };
 async function saveFile(t){
@@ -262,9 +261,9 @@ async function saveFile(t){
   if (STALE) { th.msg = 'the file changed: reload the page first'; render(); return; }
   th.msg = 'saving; Lean re-checks the file…'; render();
   try {
-    const r = await post('/save', {t, proof: gen(th.root, th.col).join('\n')});
+    const r = await post('/save', {t, name: th.name, proof: gen(th.root, th.col).join('\n')});
     th.msg = r.written ? `✓ saved to ${r.file} (backup ${r.backup})` : `✗ not saved: ${r.why}`;
-    if (r.written) { STALE = true; render(); setTimeout(() => location.reload(), 1500); return; }
+    if (r.written) th.saved = true;      // the other goals keep their blocks: no reload
   } catch (e) { th.msg = 'live server not reachable'; }
   render();
 }
@@ -277,7 +276,7 @@ async function expand(t){
   th.msg = 'asking Lean…'; render();
   const b = {lines: [], marks: []}; build(th.root, th.col, b);
   try {
-    const r = await fetch('/expand', {method: 'POST', headers: {'X-BP-Token': window.BP_TOKEN || ''}, body: JSON.stringify({t, proof: b.lines.join('\n')})});
+    const r = await fetch('/expand', {method: 'POST', headers: {'X-BP-Token': window.BP_TOKEN || ''}, body: JSON.stringify({t, name: th.name, proof: b.lines.join('\n')})});
     const {nodes, errors} = await r.json();
     if (errors.length) { th.msg = errors.join(' · ').slice(0, 300); render(); return; }
     const at = off => nodes.filter(x => x.rel === off).map(x => Object.assign(x, {header: '', pre: ''}));
