@@ -6,9 +6,9 @@ CS520 (2026 Fall) Lean proof beauty analyzer contest.
 
 **▶ [Demo video (88 s), plays in the browser](https://drive.google.com/file/d/1iq5hKjr_geWTnChcB4H1P1RzRSB7UnMB/view)** ([mp4 in the repo](docs/demo/demo.mp4)) · [design document (PDF, Korean)](docs/design.pdf) · [demo pages](docs/demo/index.html) · [try it: examples/](examples)
 
-![BeautiProof at a glance: ask Lean at every step whether the reader's toolbox closes the goal; read each case's proof term; count the hidden decisions](docs/img/overview.png)
+<img src="docs/img/overview.png" width="100%" alt="BeautiProof at a glance: ask Lean at every step whether the reader's toolbox closes the goal; read each case's proof term; count the hidden decisions">
 
-![The block editor: drag the ★ block into the slot, type a witness in LaTeX, Lean answers](docs/img/demo.gif)
+<img src="docs/img/demo.gif" width="100%" alt="The block editor: drag the ★ block into the slot, type a witness in LaTeX, Lean answers">
 
 - Design document (Korean): [docs/design.md](docs/design.md) ([PDF](docs/design.pdf))
 - Beauty: BeautiProof measures its necessary condition, that a person can follow the proof — the proof already is its block proof: every decision shows and automation only does routine work (what counts as routine is fixed by a toolbox Lean runs, not by a human study). `--grade` names each case where automation buried a decision and what that case's proof term uses (exit 0 all block proofs, 1 something hidden, 2 Lean errors, 3 the file is untrusted, 4 toolchain mismatch, 5 `--only` names no theorem). A file is untrusted when the kernel rejects one of its constants on replay or when it attaches its own macro or elaborator to a library tactic.
@@ -25,6 +25,7 @@ lake build
 .lake/build/bin/beautiproof examples/PracticeAutomated.lean --grade   # exit 1: three buried decisions, named per case
 .lake/build/bin/beautiproof File.lean --grade
 .lake/build/bin/beautiproof File.lean --grade --only ex1,ex2 --given lemma1   # exercises + the student's own helpers
+.lake/build/bin/beautiproof File.lean --grade --lemma-rule open   # a lemma written for the only non-routine case passes (design doc §7)
 .lake/build/bin/beautiproof File.lean --html report.html
 .lake/build/bin/beautiproof File.lean --editor editor.html
 .lake/build/bin/beautiproof File.lean --json

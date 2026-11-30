@@ -12,7 +12,7 @@ pre{background:#f6f6f6;padding:.5rem .7rem;font-size:8pt;border-radius:4px}
 table{border-collapse:collapse;font-size:8.3pt;margin:.4rem 0;width:100%}
 td,th{border-bottom:1px solid #ddd;padding:.18rem .35rem;text-align:left;vertical-align:top} th{background:#f5f5f5}
 figure{margin:.6rem 0;text-align:center} figcaption{font-size:8.6pt;color:#555;margin-top:.25rem}
-img{display:block;max-width:100%;max-height:92mm;margin:0 auto;border:1px solid #ddd;border-radius:4px}
+img{display:block;width:100%;margin:0 auto;border:1px solid #ddd;border-radius:4px}
 """
 # figures: a numbered caption from the alt text
 n = 0
@@ -31,8 +31,14 @@ body = body.replace("<h2>부록", "<h2 style='page-break-before:always'>부록")
 k = body.find("<h2 style='page-break-before:always'>부록")
 if k >= 0:
     body = body[:k] + "<div class='appx'>" + body[k:] + "</div>"
-css += ".appx table{font-size:7.7pt} .appx td,.appx th{padding:.22rem .42rem;line-height:1.38}"
-css += ".video{background:#fff4e5;border:1px solid #f0c58a;border-radius:6px;padding:.28rem .6rem;font-size:9.4pt;margin:.35rem 0 .2rem;text-align:left}"
+css += ".appx table{font-size:7.5pt} .appx td,.appx th{padding:.2rem .4rem;line-height:1.36}"
+css += (".video{display:flex;align-items:center;gap:.7rem;border:1px solid #d6d6d6;border-left:4px solid #1f2937;border-radius:6px;"
+        "padding:.38rem .7rem;margin:.45rem 0 .25rem;background:#fafafa;font-size:9pt;line-height:1.35}"
+        ".video .play{flex:none;width:1.7rem;height:1.7rem;border-radius:50%;background:#1f2937;color:#fff;font-size:.75rem;"
+        "display:flex;align-items:center;justify-content:center;padding-left:.12rem}"
+        ".video .what{flex:1;color:#333} .video .what b{color:#111} .video .len{color:#666;font-size:8.4pt;margin-left:.25rem}"
+        ".video .watch{flex:none;border:1px solid #1f2937;border-radius:999px;padding:.12rem .7rem;color:#1f2937;"
+        "text-decoration:none;font-weight:600;font-size:8.6pt}")
 css += ".refs p{font-size:8pt;margin:.05rem 0;line-height:1.3;text-align:left}"
 html = f"<!doctype html><html><head><meta charset='utf-8'><style>{css}</style></head><body>{body}</body></html>"
 out_html = os.path.join(here, "_design.html")

@@ -16,6 +16,10 @@ def defaultToolbox : String :=
 def parseTactic (env : Environment) (src : String) : Except String Syntax :=
   Parser.runParserCategory env `tactic src
 
+/-- Set by `--lemma-rule open`: a lemma written in a step that splits into cases need only serve
+    the cases the toolbox cannot close (the default asks it to serve every case of the step). -/
+initialize lemmaRuleOpen : IO.Ref Bool ← IO.mkRef false
+
 /-- Set by `--toolbox "rfl | omega | simp_all"`: replaces the default alternatives. -/
 initialize toolboxOverride : IO.Ref (Option (List String)) ← IO.mkRef none
 

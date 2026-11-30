@@ -24,6 +24,8 @@ modes
   --sigs            statements, definitions and axioms (for checking a rewrite).
                     exit 2 = Lean errors, 3 = sorry or a new axiom
 
+--lemma-rule open: a lemma written in a step that splits into cases need only serve the cases
+  the toolbox cannot close (default: every case of the step; see design doc §4 and §7).
 --toolbox replaces what counts as needing no thought (default:
   rfl | decide | assumption | contradiction | omega | simp_all, plus one inversion).
 Files in another Lake project: LEAN_PATH=<project>/.lake/build/lib/lean, same Lean version."
@@ -221,8 +223,10 @@ unsafe def main (args : List String) : IO UInt32 := do
     | "--toolbox" :: _ :: rest => dropOpt rest
     | "--only" :: _ :: rest => dropOpt rest
     | "--given" :: _ :: rest => dropOpt rest
+    | "--lemma-rule" :: _ :: rest => dropOpt rest
     | a :: rest => a :: dropOpt rest
     | [] => []
+  if ((args.dropWhile (· != "--lemma-rule")).drop 1 |>.head?) == some "open" then lemmaRuleOpen.set true
   match (args.dropWhile (· != "--toolbox")).drop 1 |>.head? with
   | some tb => toolboxOverride.set (some ((tb.splitOn "|").map (·.trimAscii.toString) |>.filter (· != "")))
   | none => pure ()

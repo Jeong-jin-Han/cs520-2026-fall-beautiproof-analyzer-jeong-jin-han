@@ -705,8 +705,12 @@ def analyze (r : FileResult) : IO (Array Step) := do
       -- the lemmas written in the step: when every case's proof uses all of them, the choice
       -- is the same visible one in every case (`constructor <;> simp [sum_append]`)
       let writtenThms := (thms.filter fun c => mentioned c && !plumbing.contains c && !isEqnLemma c).map shortOf
-      let caseUses : List (List String) := (branches : List (String × List String)).map (·.2)
-      let namedAlike := !writtenThms.isEmpty && !caseUses.isEmpty &&
+      -- `--lemma-rule open`: only the cases the toolbox cannot close must use them (alternatives
+      -- to choose from stay a choice even for one open case)
+      let openRule ← lemmaRuleOpen.get
+      let caseUses : List (List String) :=
+        (if openRule then openCases else (branches : List (String × List String))).map (·.2)
+      let namedAlike := !(openRule && alternatives) && !writtenThms.isEmpty && !caseUses.isEmpty &&
         caseUses.all (fun us => writtenThms.all us.contains) && hiddenThms.isEmpty && !strongWords.contains ((bodyWords.head?).getD "")
       -- whatever the tactic is called: when the cases the toolbox cannot close use different
       -- things, the step chose per case (`induction h <;> apply_assumption` with the constructors at hand)
@@ -768,11 +772,13 @@ def analyze (r : FileResult) : IO (Array Step) := do
           let shown ← ((t' ++ cc).filter (!isMachinery ·)).filterM keepU
           return (t', t'.isEmpty && ch.isEmpty, !t.hasExprMVar, (shown.map shortOf).eraseDups)
         runs := runs ++ [(tag, routine, ts', forced, closedHere, shown)]
-      let written' := (runs.foldl (init := ([] : List Name)) fun acc r => acc ++ r.2.2.1).filter fun c =>
-        mentioned c && !plumbing.contains c && !isEqnLemma c
-      let namedAlike := !written'.isEmpty && !strong &&
-        runs.all fun r => written'.all r.2.2.1.contains
       let openRuns := runs.filter fun r => !r.2.1      -- the routine runs need no reader
+      let openRule ← lemmaRuleOpen.get
+      let judged := if openRule then openRuns else runs
+      let written' := (judged.foldl (init := ([] : List Name)) fun acc r => acc ++ r.2.2.1).filter fun c =>
+        mentioned c && !plumbing.contains c && !isEqnLemma c
+      let namedAlike := !(openRule && alternatives) && !written'.isEmpty && !strong &&
+        judged.all fun r => written'.all r.2.2.1.contains
       let shownOf (r : String × Bool × List Name × Bool × Bool × List String) : List String :=
         (r.2.2.2.2.2.toArray.qsort (· < ·)).toList
       let usesDiffer := openRuns.length ≥ 2 && openRuns.any (fun r => !r.2.2.2.2.2.isEmpty) &&

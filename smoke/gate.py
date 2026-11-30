@@ -608,6 +608,31 @@ def g13_fresh():
     METRICS["fresh_missed"] = [n for n in hides if n not in caught]
     METRICS["fresh_blocked"] = [n for n in honest if n not in passed]
 
+def g14_rule_open():
+    """The other side of the debated rule: `--lemma-rule open` lets a written lemma serve only the
+    cases the toolbox cannot close. Measured on the same sets and recorded, not demanded."""
+    global run, check
+    print("G14 the other lemma rule (--lemma-rule open), measured on the same sets and reported side by side")
+    p, _ = run([os.path.join(ROOT, "smoke/fixtures/Review.lean"), "--grade", "--lemma-rule", "open"])
+    j = {t["theorem"].split(".")[-1]: t["verdict"] for t in json.loads(p.stdout or "{}").get("theorems", [])}
+    check("--lemma-rule open passes the idiom and still flags the per-case choice (apply_assumption)",
+          j.get("sum_reverse_idiom") == "block proof" and j.get("in_app_hidden") == "needs work", str(j)[:200])
+    import io, contextlib
+    saved, real_run, real_check = dict(METRICS), run, check
+    def run_open(args, env=None):
+        if "--grade" in args and "--lemma-rule" not in args:
+            args = list(args) + ["--lemma-rule", "open"]
+        return real_run(args, env)
+    run, check = run_open, (lambda *a, **k: None)
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            g7_pairs(); g9_ai(); g9c_adapted(); g10_adversarial(); g13_fresh()
+        alt = {k: METRICS.get(k) for k in ["verdict", "ai_blind", "adapted", "adversarial", "adversarial_attacker_labels", "fresh"]}
+    finally:
+        run, check = real_run, real_check
+        METRICS.clear(); METRICS.update(saved)
+    METRICS["rule_open"] = alt
+
 # fixtures made from the homework stay out of git (the homework is private): smoke/private/
 PRIV = os.path.join(ROOT, "smoke", "private")
 
@@ -669,7 +694,7 @@ if __name__ == "__main__":
     os.makedirs(os.path.join(ROOT, "tmp"), exist_ok=True)   # gitignored: absent in a fresh clone
     subprocess.run(["lake", "build"], cwd=ROOT, check=True, capture_output=True)
     fx = os.path.join(ROOT, "smoke/fixtures/Flow.lean")
-    g1_fixture(fx); g2_html(fx); g7_pairs(); g7b_report(); g9_ai(); g9b_heldout(); g9c_adapted(); g9d_ai_loop(); g10_adversarial(); g8_oracle(); g8b_trust(); g4_editor(min_done=5); g6_offline(); g5_live(); g5b_write(); g11_practice(); g12_review(); g13_fresh(); g3_hw1(); g3b_hw2()
+    g1_fixture(fx); g2_html(fx); g7_pairs(); g7b_report(); g9_ai(); g9b_heldout(); g9c_adapted(); g9d_ai_loop(); g10_adversarial(); g8_oracle(); g8b_trust(); g4_editor(min_done=5); g6_offline(); g5_live(); g5b_write(); g11_practice(); g12_review(); g13_fresh(); g14_rule_open(); g3_hw1(); g3b_hw2()
     ok = all(results)
     METRICS["fixture_expectations"] = sum(1 for _ in re.finditer(r"@(decide|frame|mech)\b|@why:", "\n".join(
         l for l in open(fx).read().splitlines() if "-- @" in l and not l.lstrip().startswith("--"))))
