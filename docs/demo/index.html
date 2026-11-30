@@ -1,21 +1,254 @@
-<!doctype html><html><head><meta charset="utf-8"><title>BeautiProof demo</title><style>
-body{font:15px/1.55 system-ui,sans-serif;max-width:52rem;margin:2rem auto;padding:0 1rem;color:#1d1d1f}
-h1{font-size:1.4rem;margin-bottom:.2rem} .sub{color:#555;margin-top:0} table{border-collapse:collapse;width:100%;margin:.8rem 0}
-td,th{padding:.35rem .6rem;border-bottom:1px solid #eee;text-align:left} th{font-weight:500;color:#666;font-size:.9em}
-.go{color:#15803d;font-weight:600} .no{color:#b91c1c;font-weight:600} code{font-size:.88em} ul{margin:.3rem 0}
-.card{border:1px solid #e5e5e5;border-radius:8px;padding:.8rem 1rem;margin:1rem 0}</style></head><body>
-<h1>BeautiProof</h1><p class="sub">The kernel checks that a proof is correct. We check that a person can follow it.
-A beautiful proof is already its block proof: every decision is visible, and automation does only routine work.</p>
-<video src="demo.mp4" controls muted playsinline preload="metadata" style="width:100%;border:1px solid #e5e5e5;border-radius:8px"></video>
-<p class="sub">Demo (88 s): block report → <code>--grade</code> → live editor (Lean answers) → into the file · <a href="https://drive.google.com/file/d/1luJcIH0VxaCMWXP3rbVMeXyeQSW85_2D/view">watch online</a></p>
-<img src="pair.png" style="max-width:100%;border:1px solid #e5e5e5;border-radius:8px">
-<pre style="background:#f6f6f6;padding:.5rem .7rem;border-radius:6px;font-size:.82em;overflow-x:auto">$ beautiproof Pairs.lean --grade      # exit 1: something is hidden
-{&quot;theorem&quot;: &quot;even_add_messy&quot;, &quot;verdict&quot;: &quot;needs work&quot;, &quot;hiddenLeaps&quot;: [{&quot;line&quot;: 32, &quot;hiddenCases&quot;: [{&quot;uses&quot;: [&quot;Nat.add_right_comm&quot;, &quot;Even.ss&quot;], &quot;case&quot;: &quot;ss&quot;}]}]}</pre>
-<p>smoke gate: <span class="go">GO</span> · verdict: sound 29/29 (buried 4, tricks 25); complete 13/13 (clean 4, control pairs 9); ai_blind: hides 5/5 flagged, clean 7/7 pass; heldout: hides 2/2 flagged, clean 9/10 pass (frozen first run: 12/12); adapted: flagged 5/5; line-shape rule 0/5; adversarial: bypasses right 68/69 (before the fixes 17/69); baseline_ai: line-shape rule: hides 5/5, clean 6/7; baseline_heldout: line-shape rule: hides 2/2, clean 8/10; baseline_pairs: line-shape rule: sound 17/29, complete 11/13; baseline_adversarial: line-shape rule: 42/69 · <a href="gate.txt">log</a></p>
-<table><tr><th>proof file</th><th>block proofs</th><th>hidden decisions</th><th>steps</th><th>decisions shown</th><th>routine</th><th>💡 hints</th></tr><tr><td><a href='pairs.html'>contrast pairs (Pairs.lean)</a></td><td>22/48</td><td>34</td><td>92</td><td><b>40</b> (43%)</td><td>32%</td><td>0</td></tr><tr><td><a href='fixture.html'>examples (Flow.lean)</a></td><td>8/8</td><td>0</td><td>25</td><td><b>7</b> (28%)</td><td>40%</td><td>0</td></tr><tr><td><a href='practice.html'>practice file (examples/Practice.lean)</a></td><td>10/10</td><td>0</td><td>50</td><td><b>14</b> (28%)</td><td>66%</td><td>0</td></tr></table>
-<div class="card"><b>Block editor</b> — drag the suggested blocks; the Lean code is generated, and the gate kernel-checks every ★ path<br>
-<a href="editor-fixture.html">examples</a> · <a href="editor-practice.html">practice goals</a> · <a href="editor-practice.html#play">practice, ★ followed</a></div>
-<div class="card"><b>Verified refactor</b> — examples/Practice.lean · <span class="go">GO</span><br>
-D1 obtain chains: 1 · lines 121 → 116    · <a href="refactor-diff.txt">diff</a><ul><li>PASS  original elaborates</li><li>PASS  rewrite elaborates (no errors)</li><li>PASS  every statement unchanged</li><li>PASS  something was rewritten</li></ul>
-<b>Repeated templates</b> (candidates to register as a tactic)<ul></ul></div>
-</body></html>
+<!doctype html>
+<!-- The demo page (docs/demo/index.html, served by GitHub Pages). smoke/demo_page.py fills the {{…}} slots
+     from the gate's metrics, the reports and the --grade output; edit the page here, not in docs/demo. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BeautiProof: we check that a person can follow a Lean proof</title>
+<meta name="description" content="BeautiProof finds and names the decisions that automation hides in a Lean proof.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Google+Sans:400,500,700|Noto+Sans:400,600,700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600&display=swap">
+<style>
+:root {
+  --ink: #363636;            /* headings */
+  --text: #4a4a4a;           /* body */
+  --muted: #6b6f76;
+  --link: #3273dc;
+  --pill: #363636;
+  --rule: #e9ebee;
+  --soft: #f8f9fb;
+  --sans: "Google Sans", "Noto Sans", "Noto Sans KR", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --body: "Noto Sans", "Noto Sans KR", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "DejaVu Sans Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: #fff; color: var(--text); font: 16px/1.65 var(--body); }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; border-radius: 4px; }
+code { font: .88em var(--mono); background: #f3f4f6; padding: .05em .3em; border-radius: 4px; }
+.wrap { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+.wrap.wide { max-width: 1180px; }
+section { padding: 2.25rem 0; }
+h2 { font: 500 2rem/1.25 var(--sans); color: var(--ink); text-align: center; margin: 0 0 1.6rem; }
+
+/* hero */
+.hero { text-align: center; padding: 3.6rem 0 1rem; }
+.title { font: 500 clamp(2.7rem, 6.2vw, 3.7rem)/1.08 var(--sans); color: var(--ink); margin: 0; letter-spacing: -.01em; }
+.qed { display: inline-block; width: .46em; height: .46em; margin-left: .14em; border-radius: 2px;
+       background: linear-gradient(135deg, #1f2937 0%, #ea580c 100%); vertical-align: .03em; }
+.authors { margin: 1.15rem 0 .1rem; font-size: 1.22rem; }
+.affil { font-size: 1.02rem; }
+.claim { margin: 1.05rem auto .3rem; max-width: 34rem; color: #000; font: 700 1.36rem/1.38 var(--sans); }
+.claim-ko { margin: 0 auto; color: var(--muted); font-size: .98rem; }
+.links { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-top: 1.45rem; }
+.pill { display: inline-flex; align-items: center; gap: .48rem; background: var(--pill); color: #fff; border-radius: 999px;
+        padding: .52rem 1.1rem; font: 500 .95rem/1 var(--sans); }
+.pill:hover { background: #4a4a4a; text-decoration: none; }
+.pill svg { width: 1.05em; height: 1.05em; fill: currentColor; flex: none; }
+
+/* teaser: the demo video, with a strip that jumps to each scene */
+.teaser { padding-top: 1.6rem; }
+.stage { position: relative; margin: 0; border-radius: 10px; overflow: hidden; background: #111;
+         box-shadow: 0 8px 22px rgba(20, 24, 30, .16); }
+.stage video { display: block; width: 100%; height: auto; aspect-ratio: 1728 / 1080; }
+.tag { position: absolute; left: 12px; top: 10px; z-index: 1; pointer-events: none; color: #fff; background: rgba(20, 20, 22, .62);
+       font: 500 .74rem/1.3 var(--sans); padding: .22rem .58rem; border-radius: 4px; }
+.strip { display: flex; gap: 12px; width: fit-content; max-width: 100%; margin: 16px auto 0; padding: 14px 16px 12px;
+         overflow-x: auto; border: 1px solid rgba(24, 29, 35, .09); border-radius: 10px; background: #fff;
+         box-shadow: 0 12px 28px rgba(20, 24, 30, .10); }
+.strip button { flex: none; border: 0; padding: 0; background: none; cursor: pointer; text-align: center; color: var(--text);
+                border-radius: 7px; opacity: .66; transition: opacity .15s, transform .15s; }
+.strip button:hover { opacity: .9; }
+.strip button img { display: block; width: 172px; height: 108px; object-fit: cover; object-position: top; border-radius: 6px;
+                    box-shadow: 0 1px 3px rgba(0, 0, 0, .2); }
+.strip button span { display: block; margin-top: .38rem; font: 500 .8rem/1.25 var(--sans); }
+.strip.small button img { width: 138px; height: 86px; }
+.strip button[aria-pressed="true"] { opacity: 1; transform: translateY(-2px); }
+.strip button[aria-pressed="true"] img { box-shadow: 0 0 0 2px var(--ink), 0 6px 14px rgba(0, 0, 0, .18); }
+
+/* abstract and takeaways */
+.abstract p { text-align: justify; hyphens: auto; margin: 0 0 1rem; }
+.takeaways { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.take { display: flex; align-items: center; justify-content: center; min-height: 5.4rem; padding: 1.1rem 1.5rem;
+        background: var(--soft); border: 1px solid #eef0f3; border-radius: 8px; text-align: center; color: var(--ink);
+        font-size: .98rem; line-height: 1.55; }
+
+/* figure, viewer, tables */
+.panel { background: #fff; border-radius: 10px; box-shadow: 0 8px 22px rgba(20, 24, 30, .12); }
+.figure { padding: 18px; }
+.figure img { display: block; width: 100%; height: auto; }
+.cap { max-width: 54rem; margin: .95rem auto 0; color: var(--muted); font-size: .92rem; text-align: center; }
+pre { margin: 1rem 0 0; padding: .85rem 1rem; overflow-x: auto; background: #f6f7f9; border-radius: 8px; color: #24292f;
+      font: 12.5px/1.6 var(--mono); }
+pre .c { color: #6b6f76; }
+.viewer { overflow: hidden; }
+.viewer iframe { display: block; width: 100%; height: min(72vh, 660px); border: 0; background: #fff; }
+.vdesc { display: flex; justify-content: space-between; align-items: baseline; gap: 1.2rem; margin: .85rem 2px 0; font-size: .95rem; }
+.vdesc a { flex: none; }
+table { width: 100%; border-collapse: collapse; font-size: .93rem; }
+th, td { text-align: left; vertical-align: top; padding: .56rem .6rem; border-bottom: 1px solid var(--rule); }
+th { color: var(--muted); font-weight: 600; font-size: .84rem; }
+td.n { white-space: nowrap; }
+.sub { margin-top: 1.6rem; }
+.scroll { overflow-x: auto; }
+.note { margin: .85rem 0 0; color: var(--muted); font-size: .88rem; }
+.go { color: #15803d; font-weight: 700; }
+.no { color: #b91c1c; font-weight: 700; }
+footer { margin-top: 1.5rem; padding: 2.2rem 0 3rem; border-top: 1px solid var(--rule); color: var(--muted); font-size: .88rem; text-align: center; }
+
+@media (max-width: 720px) {
+  .takeaways { grid-template-columns: 1fr; }
+  h2 { font-size: 1.6rem; }
+  .strip button img { width: 132px; height: 83px; }
+  .vdesc { flex-direction: column; gap: .3rem; }
+  .abstract p { text-align: left; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <h1 class="title">BeautiProof<span class="qed" aria-hidden="true"></span></h1>
+    <div class="authors"><a href="https://github.com/Jeong-jin-Han">Jeong-jin Han</a></div>
+    <div class="affil">CS520, Fall 2026</div>
+    <p class="claim">The kernel checks that a proof is correct.<br>We check that a person can follow it.</p>
+    <p class="claim-ko" lang="ko">커널은 증명이 맞는지 본다. 우리는 사람이 따라갈 수 있는지 본다.</p>
+    <nav class="links" aria-label="Links">
+      <a class="pill" href="../design.pdf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l6 6v14H6zM13 3.5V9h5.5M8.5 13h7v1.5h-7zm0 3h7v1.5h-7z" fill-rule="evenodd"/></svg>Paper (PDF, Korean)</a>
+      <a class="pill" href="https://github.com/Jeong-jin-Han/cs520-2026-fall-beautiproof-analyzer-jeong-jin-han"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.4c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.7 5.38-5.27 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>Code</a>
+      <a class="pill" href="https://drive.google.com/file/d/1luJcIH0VxaCMWXP3rbVMeXyeQSW85_2D/view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>Video</a>
+      <a class="pill" href="gate.txt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 16.6 4.6 12l-1.6 1.6 6.2 6.2L21 8l-1.6-1.6z"/></svg>Gate log</a>
+    </nav>
+  </div>
+</header>
+
+<section class="teaser">
+  <div class="wrap wide">
+    <figure class="stage">
+      <video id="teaser" src="demo.mp4" poster="thumbs/poster.jpg" controls muted playsinline loop autoplay preload="metadata"
+             aria-label="Demo video: the block report, --grade, the block editor, and saving into the file"></video>
+      <figcaption class="tag">Demo video, 88 s. Waits for Lean play at 2×.</figcaption>
+    </figure>
+    <div class="strip" role="group" aria-label="Jump to a scene"><button type="button" data-t="3.2"><img src="thumbs/scene-1.jpg" alt="" width="172" height="108"><span>Block report</span></button><button type="button" data-t="13.8"><img src="thumbs/scene-2.jpg" alt="" width="172" height="108"><span>--grade</span></button><button type="button" data-t="29.2"><img src="thumbs/scene-3.jpg" alt="" width="172" height="108"><span>Block editor</span></button><button type="button" data-t="55.0"><img src="thumbs/scene-4.jpg" alt="" width="172" height="108"><span>Into the file</span></button></div>
+  </div>
+</section>
+
+<section class="abstract">
+  <div class="wrap">
+    <h2>Abstract</h2>
+    <p>Lean's kernel decides whether a proof is correct. Whether a person can follow it is a different question, and neither length nor tactic count answers it; AI provers in particular find it easy to write proofs that bury several decisions in a single line of automation. BeautiProof measures this necessary condition for beauty. A proof is followable when it is already its block proof: every decision the author made is visible, and automation does only routine work. What counts as routine is fixed by a toolbox that Lean runs, not by a human study.</p>
+    <p>The judgement is computed with Lean. At every step BeautiProof asks whether the reader's toolbox (<code>rfl</code>, <code>decide</code>, <code>omega</code>, <code>simp_all</code>, …) closes the goal; where it does not, it reads each case's proof term and checks whether what that case uses was written for it. The count of hidden decisions drives a grader with exit codes, a block report, a block editor whose suggestions Lean has already tried, and verified rewrites. On naturally written proofs it finds hidden decisions as often as a line-shape rule that counts <code>&lt;;&gt;</code> and <code>first</code>, while blocking fewer concise block proofs, and it catches the rewrites that dodge that rule. Whether its per-case explanations help repairs more than a bare verdict has not been shown yet.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Key Takeaways</h2>
+    <div class="takeaways">
+      <div class="take">A proof is followable when every decision shows and automation does only routine work: it is its own block proof.</div>
+      <div class="take">Lean decides what is routine. A fixed toolbox either closes a goal or it does not.</div>
+      <div class="take">Each case's proof term shows what the case used. If that was not written for the case, a decision is hidden.</div>
+      <div class="take">One count, the hidden decisions, drives the grader, the report, the editor and the rewrites.</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap wide">
+    <h2>How It Works</h2>
+    <div class="panel figure"><img src="../img/overview.png" width="3000" height="1404"
+      alt="Ask Lean at every step whether the reader's toolbox closes the goal; read each remaining case's proof term; count the hidden decisions. Panel (a) is a one-line proof that buries a decision, (b) what BeautiProof reads off Lean, (c) the block proof."></div>
+    <p class="cap">(a) and (c) prove the same theorem, and the kernel accepts both. BeautiProof asks Lean at every step whether the reader's toolbox closes the goal (①); for each case it cannot close, it reads the case's proof term to see whether what the case uses was written for that case (②). In (a), <code>first</code> picks what case <code>ss</code> does, so one decision is hidden (b), and that count drives every tool (③).</p>
+    <div class="wrap" style="padding:0"><pre><span class="c">$ beautiproof smoke/fixtures/Pairs.lean --grade --only even_add_messy   # exit 1: something is hidden</span>
+{&quot;theorem&quot;: &quot;even_add_messy&quot;, &quot;verdict&quot;: &quot;needs work&quot;, &quot;hiddenDecisions&quot;: 1,
+ &quot;hiddenLeaps&quot;: [{&quot;line&quot;: 32, &quot;hiddenCases&quot;: [{&quot;uses&quot;: [&quot;Nat.add_right_comm&quot;, &quot;Even.ss&quot;], &quot;case&quot;: &quot;ss&quot;}]}]}</pre></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap wide">
+    <h2>Interactive Demos</h2>
+    <div class="panel viewer"><iframe id="viewer" src="pairs.html" title="Demo page"></iframe></div>
+    <div class="strip small" role="group" aria-label="Choose a demo page"><button type="button" data-demo="pairs"><img src="thumbs/pairs.jpg" alt="" width="172" height="108"><span>Contrast pairs</span></button><button type="button" data-demo="practice"><img src="thumbs/practice.jpg" alt="" width="172" height="108"><span>Public examples</span></button><button type="button" data-demo="fixture"><img src="thumbs/fixture.jpg" alt="" width="172" height="108"><span>Step roles</span></button><button type="button" data-demo="editor"><img src="thumbs/editor.jpg" alt="" width="172" height="108"><span>Block editor</span></button><button type="button" data-demo="editor-fixture"><img src="thumbs/editor-fixture.jpg" alt="" width="172" height="108"><span>Editor on fixtures</span></button><button type="button" data-demo="gate"><img src="thumbs/gate.jpg" alt="" width="172" height="108"><span>Gate log</span></button><button type="button" data-demo="refactor"><img src="thumbs/refactor.jpg" alt="" width="172" height="108"><span>Verified refactor</span></button></div>
+    <div class="wrap" style="padding:0"><p class="vdesc"><span id="vdesc"></span><a id="vopen" href="pairs.html" target="_blank" rel="noopener">Open in a new tab</a></p></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Results</h2>
+    <div class="scroll"><table>
+      <tr><th>Test set</th><th>BeautiProof</th><th>Line-shape rule</th></tr>
+      <tr><td>Natural proofs by an AI prover (12, blind labels)</td><td>hides 5/5, clean 7/7</td><td>hides 5/5, clean 6/7</td></tr>
+      <tr><td>Held-out proofs on new definitions (12)</td><td>hides 2/2, clean 9/10 (frozen first run 12/12)</td><td>hides 2/2, clean 8/10</td></tr>
+      <tr><td>Hiding proofs rewritten to dodge the line-shape rule (5)</td><td>5/5</td><td>0/5</td></tr>
+      <tr><td>Fresh attacks, written after the grader was frozen (28)</td><td>hides 10/18, honest 9/10</td><td>hides 4/18, honest 4/10</td></tr>
+      <tr><td>Adversarial set: bypasses aimed at BeautiProof, and honest proofs (69)</td><td>68/69 after the fixes (in-sample), 17/69 before; by the attackers' own labels 64/69 and 15/69</td><td>42/69; by the attackers' labels 38/69</td></tr>
+      <tr><td>Contrast pairs and earlier bypasses (regression)</td><td>sound 29/29, complete 13/13</td><td>sound 17/29, complete 11/13</td></tr>
+    </table></div>
+    <p class="note">Every number here is read from the gate's metrics when this page is built (gate <span class="go">GO</span>, 142/142 checks; a fresh clone runs 124, since 18 need the private homework). The labels come from language-model agents, not people, and the adversarial numbers after the fixes are in-sample. The design document's chapter 7 has the full table.</p>
+    <div class="scroll sub"><table>
+      <tr><th>Report</th><th>Block proofs</th><th>Hidden decisions</th><th>Steps</th><th>Decisions shown</th><th>Routine, folded</th></tr>
+      <tr><td><a href='pairs.html'>Contrast pairs (Pairs.lean)</a></td><td class=n>22/48</td><td class=n>34</td><td class=n>92</td><td class=n>40 (43%)</td><td class=n>32%</td></tr>
+      <tr><td><a href='fixture.html'>Step roles (Flow.lean)</a></td><td class=n>8/8</td><td class=n>0</td><td class=n>25</td><td class=n>7 (28%)</td><td class=n>40%</td></tr>
+      <tr><td><a href='practice.html'>Public examples (Practice.lean)</a></td><td class=n>10/10</td><td class=n>0</td><td class=n>50</td><td class=n>14 (28%)</td><td class=n>66%</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Try It</h2>
+    <pre>lake build
+<span class="c"># exit 1: each automated version hides three decisions, named per case</span>
+.lake/build/bin/beautiproof examples/PracticeAutomated.lean --grade
+<span class="c"># the block report and the block editor of any Lean file</span>
+.lake/build/bin/beautiproof File.lean --html report.html
+.lake/build/bin/beautiproof File.lean --editor editor.html
+<span class="c"># the live editor, at http://localhost:8765</span>
+python3 editor/serve.py File.lean [project]
+<span class="c"># every go/no-go check</span>
+python3 smoke/gate.py</pre>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">BeautiProof, an entry in the CS520 (Fall 2026) Lean proof beauty analyzer contest. The source code and the design document are on <a href="https://github.com/Jeong-jin-Han/cs520-2026-fall-beautiproof-analyzer-jeong-jin-han">GitHub</a>.</div>
+</footer>
+
+<script>
+const video = document.getElementById('teaser');
+const scenes = [...document.querySelectorAll('[data-t]')];
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) { video.removeAttribute('autoplay'); video.pause(); }
+const markScene = () => {
+  let cur = scenes[0];
+  for (const b of scenes) if (video.currentTime + 0.05 >= +b.dataset.t) cur = b;
+  for (const b of scenes) b.setAttribute('aria-pressed', b === cur ? 'true' : 'false');
+};
+scenes.forEach(b => b.addEventListener('click', () => { video.currentTime = +b.dataset.t; video.play(); markScene(); }));
+video.addEventListener('timeupdate', markScene);
+markScene();
+
+const DEMOS = [{"id": "pairs", "src": "pairs.html", "title": "Contrast pairs", "desc": "Block report of the contrast pairs (smoke/fixtures/Pairs.lean). Each proof is drawn as blocks; ⚠ hidden marks a case where automation buried a decision."}, {"id": "practice", "src": "practice.html", "title": "Public examples", "desc": "Block report of examples/Practice.lean, binary-tree proofs written for this repository. Only the steps where the author chose are shown; routine steps fold."}, {"id": "fixture", "src": "fixture.html", "title": "Step roles", "desc": "Block report of smoke/fixtures/Flow.lean, the fixtures that pin the role of every step: decision, frame or routine."}, {"id": "editor", "src": "editor-practice.html#play", "title": "Block editor", "desc": "The block editor on examples/PracticeEditor.lean, following the ★ blocks. Lean tried every suggestion before the page was made; typing a witness in LaTeX and saving into the file need python3 editor/serve.py on your machine."}, {"id": "editor-fixture", "src": "editor-fixture.html", "title": "Editor on fixtures", "desc": "The block editor on smoke/fixtures/Editor.lean: pick an empty slot and drag a suggested block into it."}, {"id": "gate", "src": "gate.txt", "title": "Gate log", "desc": "Every check of the go/no-go gate when this page was built: GO, 142/142 checks; a fresh clone runs 124, since 18 need the private homework."}, {"id": "refactor", "src": "refactor-diff.txt", "title": "Verified refactor", "desc": "The verified refactor of examples/Practice.lean: 1 repeated cases chain becomes one obtain (lines 121 → 116), and Lean re-checks the result: original elaborates, rewrite elaborates (no errors), every statement unchanged, something was rewritten. GO."}];
+const viewer = document.getElementById('viewer'), vdesc = document.getElementById('vdesc'), vopen = document.getElementById('vopen');
+const demoButtons = [...document.querySelectorAll('[data-demo]')];
+const showDemo = id => {
+  const d = DEMOS.find(x => x.id === id);
+  if (viewer.getAttribute('src') !== d.src) viewer.src = d.src;
+  vdesc.textContent = d.desc; vopen.href = d.src;
+  for (const b of demoButtons) b.setAttribute('aria-pressed', b.dataset.demo === id ? 'true' : 'false');
+};
+demoButtons.forEach(b => b.addEventListener('click', () => showDemo(b.dataset.demo)));
+showDemo(DEMOS[0].id);
+</script>
+</body>
+</html>

@@ -57,65 +57,12 @@ cp "$ROOT/docs/img/pair.png" "$OUT/pair.png"
 cp "$ROOT/docs/demo/demo.mp4" "$OUT/demo.mp4" 2>/dev/null || true   # recorded by smoke/video.mjs
 "$ROOT/.lake/build/bin/beautiproof" "$ROOT/smoke/fixtures/Pairs.lean" --grade > "$OUT/pairs-grade.json" 2>/dev/null || true
 mkdir -p "$ROOT/docs/demo"
-python3 - "$OUT" "$GATE" "$REF" <<'PY'
-import json, os, sys, html
-out, gate, ref = sys.argv[1:4]
-rows = []
-for name, label in [("pairs", "contrast pairs (Pairs.lean)"), ("fixture", "examples (Flow.lean)"), ("practice", "practice file (examples/Practice.lean)")]:
-    p = os.path.join(out, name + ".html.json")
-    if not os.path.exists(p): continue
-    j = json.load(open(p)); n = max(j["steps"], 1)
-    rows.append(f"<tr><td><a href='{name}.html'>{label}</a></td><td>{j['blockProofs']}/{j['theorems']}</td>"
-                f"<td>{j['hiddenDecisions']}</td><td>{j['steps']}</td><td><b>{j['decide']}</b> ({100*j['decide']//n}%)</td>"
-                f"<td>{100*j['mech']//n}%</td><td>{j['obtainHints']}</td></tr>")
-r = open(os.path.join(out, "refactor.txt")).read() if os.path.exists(os.path.join(out, "refactor.txt")) else ""
-try:
-    gj = json.load(open(os.path.join(out, "pairs-grade.json")))
-    t = next(t for t in gj["theorems"] if t["theorem"] == "even_add_messy")
-    grade_line = html.escape(json.dumps({"theorem": t["theorem"], "verdict": t["verdict"],
-        "hiddenLeaps": [{"line": t["hiddenLeaps"][0]["line"], "hiddenCases": t["hiddenLeaps"][0]["hiddenCases"]}]},
-        ensure_ascii=False))
-except Exception:
-    grade_line = ""
-gt = open(os.path.join(out, "gate.txt")).read() if os.path.exists(os.path.join(out, "gate.txt")) else ""
-ml = next((l for l in gt.splitlines() if l.startswith("metrics ")), "metrics {}")
-try:
-    mj = json.loads(ml[len("metrics "):])
-    metrics_line = "; ".join(f"{k}: {mj[k]}" for k in ["verdict", "ai_blind", "heldout", "adapted", "adversarial", "baseline_ai", "baseline_heldout", "baseline_pairs", "baseline_adversarial"] if k in mj)
-except Exception:
-    metrics_line = ""
-d1 = next((l for l in r.splitlines() if l.startswith("D1")), "")
-lines = next((l.strip() for l in r.splitlines() if l.strip().startswith("lines")), "").split("(")[0]
-checks = "".join(f"<li>{html.escape(l.strip())}</li>" for l in r.splitlines() if l.strip().startswith(("PASS", "FAIL")))
-tmpl = "".join(f"<li><code>{html.escape(l.strip())}</code></li>" for l in r.split("D2")[1].split("Lean check")[0].splitlines()[1:] if l.strip()) if "D2" in r else ""
-page = f"""<!doctype html><html><head><meta charset="utf-8"><title>BeautiProof demo</title><style>
-body{{font:15px/1.55 system-ui,sans-serif;max-width:52rem;margin:2rem auto;padding:0 1rem;color:#1d1d1f}}
-h1{{font-size:1.4rem;margin-bottom:.2rem}} .sub{{color:#555;margin-top:0}} table{{border-collapse:collapse;width:100%;margin:.8rem 0}}
-td,th{{padding:.35rem .6rem;border-bottom:1px solid #eee;text-align:left}} th{{font-weight:500;color:#666;font-size:.9em}}
-.go{{color:#15803d;font-weight:600}} .no{{color:#b91c1c;font-weight:600}} code{{font-size:.88em}} ul{{margin:.3rem 0}}
-.card{{border:1px solid #e5e5e5;border-radius:8px;padding:.8rem 1rem;margin:1rem 0}}</style></head><body>
-<h1>BeautiProof</h1><p class="sub">The kernel checks that a proof is correct. We check that a person can follow it.
-A beautiful proof is already its block proof: every decision is visible, and automation does only routine work.</p>
-<video src="demo.mp4" controls muted playsinline preload="metadata" style="width:100%;border:1px solid #e5e5e5;border-radius:8px"></video>
-<p class="sub">Demo (88 s): block report → <code>--grade</code> → live editor (Lean answers) → into the file · <a href="https://drive.google.com/file/d/1luJcIH0VxaCMWXP3rbVMeXyeQSW85_2D/view">watch online</a></p>
-<img src="pair.png" style="max-width:100%;border:1px solid #e5e5e5;border-radius:8px">
-<pre style="background:#f6f6f6;padding:.5rem .7rem;border-radius:6px;font-size:.82em;overflow-x:auto">$ beautiproof Pairs.lean --grade      # exit 1: something is hidden
-{grade_line}</pre>
-<p>smoke gate: <span class="{'go' if gate=='GO' else 'no'}">{gate}</span> · {html.escape(metrics_line)} · <a href="gate.txt">log</a></p>
-<table><tr><th>proof file</th><th>block proofs</th><th>hidden decisions</th><th>steps</th><th>decisions shown</th><th>routine</th><th>💡 hints</th></tr>{''.join(rows)}</table>
-<div class="card"><b>Block editor</b> — drag the suggested blocks; the Lean code is generated, and the gate kernel-checks every ★ path<br>
-<a href="editor-fixture.html">examples</a> · <a href="editor-practice.html">practice goals</a> · <a href="editor-practice.html#play">practice, ★ followed</a></div>
-<div class="card"><b>Verified refactor</b> — examples/Practice.lean · <span class="{'go' if ref=='GO' else 'no'}">{ref}</span><br>
-{html.escape(d1)} · {html.escape(lines)} · <a href="refactor-diff.txt">diff</a><ul>{checks}</ul>
-<b>Repeated templates</b> (candidates to register as a tactic)<ul>{tmpl}</ul></div>
-</body></html>"""
-open(os.path.join(out, "index.html"), "w").write(page)
-print("  " + os.path.join(out, "index.html"))
-PY
+python3 "$ROOT/smoke/demo_page.py" "$OUT" "$GATE" "$REF"   # the page and its thumbnails: edit smoke/demo_page.html
 # a copy that is committed, so the pages can be seen without the homework repositories
 for f in index.html pairs.html fixture.html practice.html editor-fixture.html editor-practice.html pair.png gate.txt refactor.txt refactor-diff.txt pairs-grade.json; do
   [ -f "$OUT/$f" ] && cp "$OUT/$f" "$ROOT/docs/demo/"
 done
+rm -rf "$ROOT/docs/demo/thumbs" && cp -r "$OUT/thumbs" "$ROOT/docs/demo/thumbs"
 # the pages carry file paths: keep them relative to the repository
 python3 - "$ROOT" <<'PY'
 import os, sys
