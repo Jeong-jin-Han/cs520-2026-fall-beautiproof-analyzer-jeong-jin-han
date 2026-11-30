@@ -4,7 +4,7 @@ CS520 (2026 Fall) Lean proof beauty analyzer contest.
 
 > The kernel checks that a proof is correct. We check that a person can follow it.
 
-**▶ [Demo video (70 s)](docs/demo/demo.mp4)** · [design document (PDF, Korean)](docs/design.pdf) · [demo pages](docs/demo/index.html) · [try it: examples/](examples)
+**▶ [Demo video (70 s), plays in the browser](https://drive.google.com/file/d/1gIC_meWOMjQMhnBB7WC2qHyZEwNIcgeJ/view)** ([mp4 in the repo](docs/demo/demo.mp4)) · [design document (PDF, Korean)](docs/design.pdf) · [demo pages](docs/demo/index.html) · [try it: examples/](examples)
 
 ![BeautiProof at a glance: ask Lean at every step whether the reader's toolbox closes the goal; read each case's proof term; count the hidden decisions](docs/img/overview.png)
 

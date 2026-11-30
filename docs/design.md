@@ -2,7 +2,7 @@
 
 Jeong-jin Han · 저장소 <https://github.com/Jeong-jin-Han/cs520-2026-fall-beautiproof-analyzer-jeong-jin-han> · 데모 페이지 `docs/demo/index.html` · 용어 풀이 부록 B
 
-<p class="video">▶ <b>데모 영상 (70초)</b> 채점기, 보고서, 편집기가 실제로 움직이는 모습: <a href="https://github.com/Jeong-jin-Han/cs520-2026-fall-beautiproof-analyzer-jeong-jin-han/blob/main/docs/demo/demo.mp4">docs/demo/demo.mp4</a></p>
+<p class="video">▶ <b>데모 영상 (70초)</b> 채점기, 보고서, 편집기가 실제로 움직이는 모습: <a href="https://drive.google.com/file/d/1gIC_meWOMjQMhnBB7WC2qHyZEwNIcgeJ/view">Google Drive에서 바로 보기</a></p>
 
 ## 요약
 
@@ -201,7 +201,7 @@ BeautiProof는 경우마다 사람이 고른 것이 보이는지를 Lean에 묻�
 
 ## 부록 C. 보고서·편집기 화면과 데모 영상
 
-데모 영상(70초)은 실제 도구 화면을 그대로 녹화했다: <https://github.com/Jeong-jin-Han/cs520-2026-fall-beautiproof-analyzer-jeong-jin-han/blob/main/docs/demo/demo.mp4> (`docs/demo/demo.mp4`, 다시 만들기 `node smoke/video.mjs`). ① `--grade`가 숨은 경우 ss와 그 경우가 쓴 보조정리를 알려 주고, ② 보고서가 같은 정리의 두 증명을 블록으로 그린다. ③ 편집기에서는 ★ 블록을 빈 칸에 끌어다 놓고, ④ LaTeX으로 적은 증인 `0`을 로컬 서버의 Lean이 바로 검사해 다음 목표를 돌려준다. 마지막에는 블록 묶음을 "내 전술"로 저장해 Lean 매크로로 내보낸다.
+데모 영상(70초)은 실제 도구 화면을 그대로 녹화했다: <https://drive.google.com/file/d/1gIC_meWOMjQMhnBB7WC2qHyZEwNIcgeJ/view> (저장소의 `docs/demo/demo.mp4`, 다시 만들기 `node smoke/video.mjs`). ① `--grade`가 숨은 경우 ss와 그 경우가 쓴 보조정리를 알려 주고, ② 보고서가 같은 정리의 두 증명을 블록으로 그린다. ③ 편집기에서는 ★ 블록을 빈 칸에 끌어다 놓고, ④ LaTeX으로 적은 증인 `0`을 로컬 서버의 Lean이 바로 검사해 다음 목표를 돌려준다. 마지막에는 블록 묶음을 "내 전술"로 저장해 Lean 매크로로 내보낸다.
 
 ![데모 영상의 네 장면. 번호는 본문의 ①–④다.](img/demo-frames.png)
 
