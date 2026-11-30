@@ -6,7 +6,7 @@ css = """
 @page{size:A4;margin:15mm 16mm}
 body{font:10pt/1.5 'Noto Sans KR','Noto Sans CJK KR',system-ui,sans-serif;color:#111}
 h1{font-size:15pt;margin:0 0 .2rem;word-break:keep-all;text-wrap:balance} h2{font-size:11.5pt;margin:.8rem 0 .25rem;break-after:avoid}
-h1+p{color:#555;font-size:9pt}
+h1+p{color:#555;font-size:9pt;word-break:keep-all}
 p{margin:.35rem 0;text-align:justify} code{font-size:8.6pt;background:#f3f3f3;padding:0 .2em;border-radius:3px}
 pre{background:#f6f6f6;padding:.5rem .7rem;font-size:8pt;border-radius:4px}
 table{border-collapse:collapse;font-size:8.3pt;margin:.4rem 0;width:100%}
@@ -27,6 +27,7 @@ if "<h2>참고문헌</h2>" in body:
     refs, tail = (rest, "") if k < 0 else (rest[:k], rest[k:])
     body = head + "<h2>참고문헌</h2><div class='refs'>" + refs + "</div>" + tail
 body = body.replace("<h2>부록", "<h2 style='page-break-before:always'>부록")
+css += ".video{background:#fff4e5;border:1px solid #f0c58a;border-radius:6px;padding:.28rem .6rem;font-size:9.4pt;margin:.35rem 0 .2rem;text-align:left}"
 css += ".refs p{font-size:8pt;margin:.05rem 0;line-height:1.3;text-align:left}"
 html = f"<!doctype html><html><head><meta charset='utf-8'><style>{css}</style></head><body>{body}</body></html>"
 out_html = os.path.join(here, "_design.html")

@@ -1,0 +1,125 @@
+<!doctype html>
+<!-- The overview figure (design doc figure 1, README). Rendered by smoke/overview.py → overview.png.
+     The two proofs and every verdict on them are the real ones (smoke/fixtures/Pairs.lean). -->
+<html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff}
+#c{position:relative;width:1000px;height:468px;font-family:'Noto Sans','Noto Sans KR','Helvetica Neue',Arial,sans-serif;color:#111;background:#fff}
+code,pre{font-family:'DejaVu Sans Mono',ui-monospace,monospace}
+.box{position:absolute;border:1.7px solid #111;border-radius:3px;background:#fff;text-align:center;padding:6px 8px;
+  display:flex;flex-direction:column;justify-content:center;gap:3px}
+.box b{font-size:15px;letter-spacing:-.2px;white-space:nowrap}
+.box span{font-size:12.5px;color:#222;line-height:1.32}
+.box small{font-size:11.5px;color:#555;white-space:nowrap}
+.lbl{position:absolute;font-size:12.5px;color:#111;text-align:center;line-height:1.25;white-space:nowrap;transform:translateX(-50%)}
+.x{color:#c5221f;font-weight:700} .v{color:#1e7d32;font-weight:700}
+.panel{position:absolute;border:1px solid #c8c8c8;border-radius:5px;background:#fff;padding:8px 11px}
+.ph{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;font-weight:700;margin-bottom:7px}
+.badge{font-size:11.5px;font-weight:600;border-radius:10px;padding:1px 8px;border:1px solid;white-space:nowrap}
+.ok{color:#1e6b2e;border-color:#86c38b;background:#eef8ef}
+.bad{color:#a52714;border-color:#eaa69c;background:#fdf1ef}
+pre{margin:0;font-size:12.3px;line-height:1.66;white-space:pre;color:#222}
+.d{background:#ffdcae;border-radius:2px;box-shadow:0 0 0 1px #ffdcae}
+.r{background:#d3efd4;border-radius:2px;box-shadow:0 0 0 1px #d3efd4}
+.f{border-radius:2px;box-shadow:0 0 0 1px #9a9a9a}
+.h{background:#fff3f1;border-radius:2px;outline:1.7px dashed #d93025;outline-offset:1px}
+.s{color:#8a8a8a}
+.note{font-size:12px;color:#a52714;margin-top:5px}
+.foot{position:absolute;left:11px;bottom:9px}
+table{border-collapse:collapse;width:100%;font-size:12.3px;line-height:1.35}
+td,th{border-bottom:1px solid #e2e2e2;padding:4px 4px;text-align:left;vertical-align:top}
+th{font-weight:600;color:#555;font-size:11.5px;white-space:nowrap}
+td code{font-size:11.6px}
+.res{font-size:12.3px;margin-top:7px;line-height:1.45}
+.res code{font-size:11.4px;background:#fdf1ef;color:#a52714;padding:0 3px;border-radius:2px}
+.cap{position:absolute;top:444px;font-size:13.5px;font-weight:600;transform:translateX(-50%);white-space:nowrap}
+.legend{position:absolute;left:672px;top:150px;font-size:11.8px;color:#333;white-space:nowrap}
+.legend i{display:inline-block;width:17px;height:11px;border-radius:2px;vertical-align:-1px;margin:0 6px 0 11px}
+</style></head><body><div id="c">
+
+<svg width="1000" height="468" style="position:absolute;left:0;top:0" fill="none" stroke="#111" stroke-width="1.5">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#111" stroke="none"/></marker></defs>
+  <!-- person -->
+  <circle cx="44" cy="62" r="10"/><path d="M24,100 C24,82 64,82 64,100"/>
+  <!-- forward path -->
+  <line x1="72" y1="88" x2="128" y2="88" marker-end="url(#a)"/>
+  <line x1="352" y1="88" x2="414" y2="88" marker-end="url(#a)"/>
+  <line x1="652" y1="88" x2="714" y2="88" marker-end="url(#a)"/>
+  <line x1="896" y1="88" x2="936" y2="88" marker-end="url(#a)"/>
+  <!-- branches: what needs no reader -->
+  <line x1="240" y1="133" x2="240" y2="150" marker-end="url(#a)"/>
+  <line x1="534" y1="133" x2="534" y2="150" marker-end="url(#a)"/>
+  <!-- feedback loop -->
+  <path d="M806,44 L806,24 L44,24 L44,48" marker-end="url(#a)"/>
+  <!-- document with a check -->
+  <path d="M944,58 L972,58 L984,70 L984,112 L944,112 Z"/><path d="M972,58 L972,70 L984,70"/>
+  <path d="M952,87 L960,95 L976,78" stroke="#1e7d32" stroke-width="2.4"/>
+</svg>
+
+<div class="lbl" style="left:44px;top:106px">student · AI</div>
+<div class="lbl" style="left:100px;top:68px">proof</div>
+<div class="box" style="left:130px;top:44px;width:222px;height:88px">
+  <b>① Ask Lean at every step</b>
+  <span>does the reader's toolbox<br>close this goal?</span>
+  <small><code>rfl · omega · simp_all · …</code></small></div>
+<div class="lbl" style="left:383px;top:68px"><span class="x">✗</span> decision</div>
+<div class="box" style="left:416px;top:44px;width:236px;height:88px">
+  <b>② Read each case's term</b>
+  <span>is what the case uses<br>written for that case?</span>
+  <small>Curry–Howard: a case is a branch</small></div>
+<div class="lbl" style="left:683px;top:68px"><span class="x">✗</span> hidden</div>
+<div class="box" style="left:716px;top:44px;width:180px;height:88px">
+  <b>③ Hidden decisions</b>
+  <span>grader · report<br>editor · rewrite</span>
+  <small><code>--grade</code> exit code</small></div>
+<div class="lbl" style="left:916px;top:68px">none?</div>
+<div class="lbl" style="left:964px;top:117px">block proof</div>
+<div class="lbl" style="left:240px;top:153px"><span class="v">✔</span> closed → routine, folded away</div>
+<div class="lbl" style="left:534px;top:153px"><span class="v">✔</span> written → a visible decision</div>
+<div class="lbl" style="left:425px;top:5px">feedback (<code>--grade</code>): the buried case and what it uses</div>
+<div class="legend"><i class="d"></i>decision<i class="r"></i>routine<i class="f"></i>frame<i class="h" style="outline-offset:0"></i>hidden</div>
+
+<!-- (a) the proof as an automated prover writes it -->
+<div class="panel" style="left:10px;top:184px;width:324px;height:252px">
+  <div class="ph">One line that buries a decision<span class="badge ok">kernel ✔</span></div>
+<pre>theorem even_add_messy … :
+    Even (m + n) := by
+  <span class="d">induction h1</span> <span class="s">&lt;;&gt; first</span>
+  <span class="s">|</span> <span class="r">simpa using h2</span>
+  <span class="s">|</span> <span class="h">(rw [Nat.add_right_comm];</span>
+     <span class="h">exact Even.ss ‹_›)</span></pre>
+  <div class="note">⚠ <code>first</code> picks what case ss does</div>
+  <div class="foot"><span class="badge bad">1 hidden · exit 1</span></div>
+</div>
+
+<!-- (b) what BeautiProof reads off Lean -->
+<div class="panel" style="left:345px;top:184px;width:312px;height:252px">
+  <div class="ph">What BeautiProof reads off Lean</div>
+  <table>
+    <tr><th style="width:46px">case</th><th>① toolbox</th><th>② its term uses</th></tr>
+    <tr><td><code>zero</code></td><td><span class="v">✔</span> closes</td><td>— (routine)</td></tr>
+    <tr><td><code>ss</code></td><td><span class="x">✗</span></td><td><code>Nat.add_right_comm</code>, <code>Even.ss</code><br>not written for this case</td></tr>
+  </table>
+  <div class="res">The report and <code>--grade</code> say the same:<br>
+    <code>⚠ case ss: Nat.add_right_comm, Even.ss</code></div>
+  <div class="res" style="color:#444">Writing the case out gives (c); the editor and the AI repair loop use this output.</div>
+</div>
+
+<!-- (c) the block proof -->
+<div class="panel" style="left:668px;top:184px;width:322px;height:252px">
+  <div class="ph">The block proof<span class="badge ok">kernel ✔</span></div>
+<pre>theorem even_add_clean … :
+    Even (m + n) := by
+  <span class="d">induction h1</span> with
+  | zero =&gt; <span class="r">simpa using h2</span>
+  | @ss k _ ih =&gt;
+    <span class="d">rw [Nat.add_right_comm]</span>
+    <span class="f">exact Even.ss ih</span></pre>
+  <div class="foot"><span class="badge ok">0 hidden · 2 decisions shown</span></div>
+</div>
+
+<div class="cap" style="left:172px">(a)</div>
+<div class="cap" style="left:501px">(b)</div>
+<div class="cap" style="left:829px">(c)</div>
+</div></body></html>

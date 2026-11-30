@@ -1,6 +1,8 @@
 # BeautiProof: 커널은 증명이 맞는지 본다. 우리는 사람이 따라갈 수 있는지 본다.
 
-Jeong-jin Han · 저장소 <https://github.com/Jeong-jin-Han/cs520-2026-fall-beautiproof-analyzer-jeong-jin-han> · 데모 `docs/demo/index.html`, 영상 `docs/demo/demo.mp4` · 용어 풀이 부록 B
+Jeong-jin Han · 저장소 <https://github.com/Jeong-jin-Han/cs520-2026-fall-beautiproof-analyzer-jeong-jin-han> · 데모 페이지 `docs/demo/index.html` · 용어 풀이 부록 B
+
+<p class="video">▶ <b>데모 영상 (70초)</b> 채점기, 보고서, 편집기가 실제로 움직이는 모습: <a href="https://github.com/Jeong-jin-Han/cs520-2026-fall-beautiproof-analyzer-jeong-jin-han/blob/main/docs/demo/demo.mp4">docs/demo/demo.mp4</a></p>
 
 ## 요약
 
@@ -10,9 +12,9 @@ Lean 커널은 증명이 맞는지만 판정한다. 길이나 전술 수로는 �
 
 2026년 11월 20일 Levent Alpöge는 리만 가설의 증명을 1,700만 줄짜리 Lean 라이브러리로 공개했고, 이튿날 Lean FRO와 Mathlib Initiative는 커널과 여러 독립 검사기로 확인한 뒤 증명이 옳다고 발표했다 [1]. 한편 Lean 커뮤니티는 이 증명을 사람이 읽을 수 있게 다듬는 저장소를 따로 열었다 [2]. 커널이 맞다고 판정해도 사람이 따라갈 수 있는가라는 질문은 남는다. 숙제 크기의 증명에서도 마찬가지다.
 
-그림 1의 두 증명은 같은 정리를 증명하고, 둘 다 커널을 통과한다. 위 증명은 `ss` 경우에 `Nat.add_right_comm`으로 식을 바꾸고 `Even.ss`를 적용하는 과정을 블록으로 적는다. 아래 증명은 `induction h1 <;> first | simpa using h2 | (rw [Nat.add_right_comm]; exact Even.ss ‹_›)` 한 줄이다. `first`가 경우마다 대안을 고르므로, 아래 증명에서는 어느 경우에 무엇을 했는지 보이지 않는다.
+그림 1의 (a)와 (c)는 같은 정리를 증명하고, 둘 다 커널을 통과한다. (c)는 `ss` 경우에 `Nat.add_right_comm`으로 식을 바꾸고 `Even.ss`를 적용하는 과정을 블록으로 적는다. (a)는 `induction h1 <;> first | simpa using h2 | (rw [Nat.add_right_comm]; exact Even.ss ‹_›)` 한 줄이다. `first`가 경우마다 대안을 고르므로, (a)에서는 어느 경우에 무엇을 했는지 보이지 않는다. 그림 위쪽의 세 단계가 이 차이를 재는 방법이다(3–5장).
 
-![같은 정리의 두 증명. 위는 블록 증명이고, 아래는 ss 경우의 결정이 자동화 속에 숨었다.](img/pair.png)
+![BeautiProof 한눈에 보기. 커널은 (a)와 (c)를 모두 통과시킨다. BeautiProof는 단계마다 표준 독자의 도구 상자로 끝나는지 Lean에 묻고(①), 끝나지 않는 경우마다 증명 항을 읽어 그 경우가 쓴 보조정리가 그 경우에 적혀 있는지 본다(②). (a)의 ss 경우는 적혀 있지 않아 숨은 결정이 1개이고(b), 이 수 하나가 채점기·보고서·편집기를 움직인다(③). 색은 같은 단계를 가리킨다.](img/overview.png)
 
 이 차이는 채점에서도, AI 증명기를 다룰 때도 문제가 된다. 지금 채점기는 문법, 타입, 테스트 커버리지, 입출력을 본다. Regehr는 가독성에는 실행 가능한 판정기(oracle)가 없다고 지적하고, 판정기가 없을 때 에이전트가 지표를 조작한 사례를 보고한다 [3].
 
@@ -48,7 +50,7 @@ Lean 커널은 증명이 맞는지만 판정한다. 길이나 전술 수로는 �
 | 생성자 | 그 자리에 맞는 생성자가 둘 이상인데 그중 하나를 쓴다. `Exists.intro`는 증인을 고른다 | `Or.inl`, 사용자가 정의한 `Either.l`, 단계 관계의 합동 규칙 하나는 고른 것으로 셈. `Even 4`에 쓴 `repeat constructor`는 보임 |
 | 항 증명 (`def`로 쓴 명제 포함) | 경우를 재귀자로 적는다. 재귀자의 별칭도 같다 | `⟨h.2, h.1⟩`은 보임 |
 
-숨은 결정의 내용은 커리–하워드 대응으로 읽는다. 귀납과 경우 나누기의 각 경우는 증명 항의 한 갈래(minor premise)다. BeautiProof는 숨은 경우의 목표에 Lean이 채운 항을 읽어, 그 경우가 쓴 보조정리와 생성자를 보고한다. 그림 1의 아래 증명에는 "ss: Nat.add_right_comm, Even.ss"가 붙는다. 표준 공리 밖의 공리를 쓰는 정리는 구멍으로 센다. `sorry`, `native_decide`, `decide +native`가 여기에 해당하고, 보고서는 그 공리를 만든 단계를 구멍으로 그린다.
+숨은 결정의 내용은 커리–하워드 대응으로 읽는다. 귀납과 경우 나누기의 각 경우는 증명 항의 한 갈래(minor premise)다. BeautiProof는 숨은 경우의 목표에 Lean이 채운 항을 읽어, 그 경우가 쓴 보조정리와 생성자를 보고한다. 그림 1 (a)에는 "ss: Nat.add_right_comm, Even.ss"가 붙는다(b). 표준 공리 밖의 공리를 쓰는 정리는 구멍으로 센다. `sorry`, `native_decide`, `decide +native`가 여기에 해당하고, 보고서는 그 공리를 만든 단계를 구멍으로 그린다.
 
 판정의 근거는 반례를 겪으며 소스의 글자에서 Lean이 만든 정보로 옮겨 왔다. 다른 언어 모델 에이전트가 심사위원과 조교의 관점으로 공격하자, 처음의 줄 모양 판정은 줄바꿈, 매크로, `solve`, 지역 simp 속성, `grind`·`simp`의 보조 선언, 새로 정의한 `omega` 문법, `have h := L` 같은 우회에 차례로 뚫렸다. 아직 글자에 기대는 곳은 "탐색"과 "강한 자동화"를 가르는 전술 이름 목록과, `example`로 쓴 항 증명의 재귀자 검사다.
 
@@ -197,10 +199,12 @@ BeautiProof는 경우마다 사람이 고른 것이 보이는지를 Lean에 묻�
 | 회귀 | 전에 고친 문제가 다시 생기는 것 |
 | `--sigs` | 파일의 명제·정의·공리 목록을 뽑는 옵션. 고치기 전후 목록이 같으면 증명만 바뀐 것이다 |
 
-## 부록 C. 편집기 화면과 데모 영상
+## 부록 C. 보고서·편집기 화면과 데모 영상
 
 데모 영상(70초)은 실제 도구 화면을 그대로 녹화했다: <https://github.com/Jeong-jin-Han/cs520-2026-fall-beautiproof-analyzer-jeong-jin-han/blob/main/docs/demo/demo.mp4> (`docs/demo/demo.mp4`, 다시 만들기 `node smoke/video.mjs`). ① `--grade`가 숨은 경우 ss와 그 경우가 쓴 보조정리를 알려 주고, ② 보고서가 같은 정리의 두 증명을 블록으로 그린다. ③ 편집기에서는 ★ 블록을 빈 칸에 끌어다 놓고, ④ LaTeX으로 적은 증인 `0`을 로컬 서버의 Lean이 바로 검사해 다음 목표를 돌려준다. 마지막에는 블록 묶음을 "내 전술"로 저장해 Lean 매크로로 내보낸다.
 
 ![데모 영상의 네 장면. 번호는 본문의 ①–④다.](img/demo-frames.png)
+
+![보고서(`--html`)가 그린 그림 1의 두 증명. 위는 블록 증명이고, 아래는 ss 경우의 결정이 자동화 속에 숨었다.](img/pair.png)
 
 ![공개 예제(`examples/PracticeEditor.lean`)의 목표를 ★ 블록으로 완성한 화면. 아래는 생성된 Lean 코드다.](img/editor-practice.png)
