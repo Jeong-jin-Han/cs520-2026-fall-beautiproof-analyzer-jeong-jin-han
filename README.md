@@ -4,7 +4,7 @@ An entry in the CS520 (Fall 2026) Lean proof beauty analyzer contest. BeautiProo
 
 > The kernel checks that a proof is correct. We check that a person can follow it.
 
-**▶ [Watch the demo video (88 s) in your browser](https://drive.google.com/file/d/1luJcIH0VxaCMWXP3rbVMeXyeQSW85_2D/view)** ([mp4 in the repo](docs/demo/demo.mp4)) · [design document (PDF, Korean)](docs/design.pdf) · [demo pages](docs/demo/index.html) · [examples](examples)
+**▶ [Watch the demo video (88 s) in your browser](https://drive.google.com/file/d/1luJcIH0VxaCMWXP3rbVMeXyeQSW85_2D/view)** ([mp4 in the repo](docs/demo/demo.mp4)) · [design document (PDF, Korean)](docs/design.pdf) · [demo pages](https://jeong-jin-han.github.io/cs520-2026-fall-beautiproof-analyzer-jeong-jin-han/demo/) · [examples](examples)
 
 <img src="docs/img/overview.png" width="100%" alt="BeautiProof at a glance: ask Lean at every step whether the reader's toolbox closes the goal; read each case's proof term; count the hidden decisions">
 
@@ -14,7 +14,7 @@ An entry in the CS520 (Fall 2026) Lean proof beauty analyzer contest. BeautiProo
 
 ```
 lake build
-.lake/build/bin/beautiproof examples/PracticeAutomated.lean --grade   # exit 1: three hidden decisions, named per case
+.lake/build/bin/beautiproof examples/PracticeAutomated.lean --grade   # exit 1: each automated version hides three decisions, named per case
 .lake/build/bin/beautiproof File.lean --grade
 .lake/build/bin/beautiproof File.lean --grade --only ex1,ex2 --given lemma1   # exercises + the student's own helpers
 .lake/build/bin/beautiproof File.lean --grade --lemma-rule open   # a lemma written for the only non-routine case passes (design doc §7)
@@ -26,7 +26,7 @@ python3 smoke/gate.py          # go/no-go checks (the homework checks G3/G3b run
 bash smoke/demo.sh             # everything → tmp/demo/index.html
 ```
 
-The course homework stays private and is not in this repository; [examples/](examples) stands in for it: `Practice.lean` (binary trees, written for this repository), `PracticeAutomated.lean` (one theorem written as automation chains: `<;> first`, `simp_all [constructors]`, `grind`) and `PracticeEditor.lean` (the same goals left open for the editor). The gate's G11 runs every feature on them. For files in another Lake project, set `LEAN_PATH=<project>/.lake/build/lib/lean` and build BeautiProof with the same Lean version as that project.
+The course homework stays private and is not in this repository; [examples/](examples) stands in for it: `Practice.lean` (binary trees, written for this repository), `PracticeAutomated.lean` (`mem_mirror` once as a block proof and three times as automation chains: `<;> first`, `simp_all [constructors]`, `grind`) and `PracticeEditor.lean` (the same goals left open for the editor). The gate's G11 runs every feature on them. For files in another Lake project, set `LEAN_PATH=<project>/.lake/build/lib/lean` and build BeautiProof with the same Lean version as that project.
 
 ## What it does
 
@@ -37,7 +37,7 @@ The course homework stays private and is not in this repository; [examples/](exa
 - Verified refactor (`smoke/refactor_gate.py`): repeated `cases` chains become `obtain`, then Lean re-checks the file and every statement.
 - How it differs from proof visualizers (Paperproof, Alectryon, `#explode`), style linters, proof shorteners (ProofOptimizer), teaching languages (Verbose Lean, Waterproof) and LLM tactic suggesters (LeanCopilot): those show or change proofs; BeautiProof asks Lean which steps the reader has to think about, and that one answer drives the verdict, the report, the editor and the rewrites (design doc §8).
 - Demo video (88 s of the real tool; waits for Lean are sped up to 2× and labelled): the block report → `--grade` → live editor (Lean checks a witness typed in LaTeX) → save the proof into the file → export My tactics: the file is refactored and Lean re-checks it. To re-record the video, run `node smoke/video.mjs`; to redraw the figure above, run `python3 smoke/overview.py`.
-- Demo pages (no homework repositories needed): [docs/demo/index.html](docs/demo/index.html) — open it in a browser from a local copy of the repository.
+- Demo pages (no homework repositories needed): [open them in your browser](https://jeong-jin-han.github.io/cs520-2026-fall-beautiproof-analyzer-jeong-jin-han/demo/); the same files are in [docs/demo/](docs/demo/).
 - Design document (Korean): [docs/design.md](docs/design.md) ([PDF](docs/design.pdf)).
 
 Terms in the design doc and in the output: decision (결정) = `DECIDE` / `visibleDecisions`, frame (골격) = `frame`, routine step (기계 단계) = `mech` / ✓ routine, hidden decision (숨은 결정, the measure) = `hiddenDecisions` / `hiddenLeaps` / ⚠ hidden.

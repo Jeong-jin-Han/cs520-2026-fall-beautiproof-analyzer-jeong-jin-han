@@ -58,7 +58,7 @@ css += (".video{display:flex;align-items:center;gap:.7rem;border:1px solid #d6d6
         ".video .watch{flex:none;border:1px solid #1f2937;border-radius:999px;padding:.12rem .7rem;color:#1f2937;"
         "text-decoration:none;font-weight:600;font-size:8.6pt}")
 css += ".refs p{font-size:8pt;margin:.05rem 0;line-height:1.3;text-align:left}"
-html = f"<!doctype html><html><head><meta charset='utf-8'><style>{css}</style></head><body>{body}</body></html>"
+html = f"<!doctype html><html><head><meta charset='utf-8'><title>BeautiProof: 커널은 증명이 맞는지 본다. 우리는 사람이 따라갈 수 있는지 본다.</title><style>{css}</style></head><body>{body}</body></html>"
 out_html = os.path.join(here, "_design.html")
 open(out_html, "w").write(html)
 pdf = os.path.join(here, "design.pdf")
