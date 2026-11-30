@@ -330,13 +330,7 @@
    "termProof": false,
    "steps": 5,
    "routine": 0,
-   "polishHints":
-   [{"suggest":
-     "-- lines 136–137 come back to the goal they start from: delete them",
-     "line": 136},
-    {"suggest":
-     "-- lines 138–139 come back to the goal they start from: delete them",
-     "line": 138}],
+   "polishHints": [],
    "line": 135,
    "holes": [],
    "hiddenLeaps":

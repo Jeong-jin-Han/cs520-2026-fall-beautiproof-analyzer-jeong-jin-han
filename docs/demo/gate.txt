@@ -103,6 +103,17 @@ G5 live editor — type a witness in the browser, Lean answers
   PASS  the next goal can be finished
   PASS  browser: witness typed in LaTeX → Lean → ★ → proof complete
   PASS  browser: claim typed in LaTeX → Lean → ★ → proof complete
+G5b live editor writes the file — /save and /macros, only after Lean re-checks
+  PASS  safety: a request without the page's token, or from another origin, is refused
+  PASS  safety: text that is not a tactic proof (#eval, IO, a line leaving the proof) is refused
+  PASS  safety: a proof that is not itself a block proof is not saved
+  PASS  save: a block-built proof replaces the `sorry` in the file
+  PASS  export: the tactic is written into the file and every run of its steps uses it (4)
+  PASS  the rewritten file: no Lean errors, trusted, every proof still a block proof
+  PASS  every write keeps its own timestamped backup (2 writes, 2 backups, the first is the original)
+  PASS  a tactic named like a library tactic is refused and the file is left alone
+  PASS  safety: if the file changed on disk since the page read it, nothing is written
+  PASS  browser: ☆ then export writes the tactic into the file
 G11 public practice — examples/, everything the homework showed, no homework needed
   PASS  Practice.lean --grade: exit 0, every proof a block proof (10/10)
   PASS  Practice report: witnesses are named
@@ -122,10 +133,17 @@ G4 block editor — follow the ★ blocks, then ask Lean (practice)
   PASS  no ★ path cites the original of the exercise
   PASS  editor is fast (< 40 s)
   PASS  verified refactor on Practice.lean: the cases chain becomes obtain, Lean re-checks, statements unchanged
+G12 the final review's findings — a search no list names, the one open case, a detour
+  PASS  a per-case choice is hidden whatever the tactic is called (apply_assumption)
+  PASS  the documented rule: a lemma written for one case of a `<;>` is flagged, and the case is named
+  PASS  classical logic: a by_cases split is read case by case (pos: from_p, neg: from_np), the written one passes
+  PASS  "delete them" only where goal and hypotheses both come back (not after a `have`)
+G13 fresh attack set — written from the document only, after the freeze, reported as is
+  PASS  every theorem of the fresh set is graded
 G3 real homework — HW1 Slang/Types.lean
   PASS  exits 0
   PASS  under 60 s
-        steps=293 decide=91 frame=109 mech=93 (15.8s)
+        steps=293 decide=91 frame=109 mech=93 (28.0s)
   PASS  decisions are a minority (< 50%)
   PASS  HW1 report: no dagger noise
   PASS  HW1 report: no echoed reasons
@@ -145,6 +163,6 @@ G4 block editor — follow the ★ blocks, then ask Lean (hw1)
 G3b real homework — HW2, every file
   PASS  every honest HW2 file grades exit 0 (114/114 block proofs)
 
-metrics {"verdict": "sound 29/29 (buried 4, tricks 25); complete 13/13 (clean 4, control pairs 9)", "baseline_pairs": "line-shape rule: sound 17/29, complete 11/13", "ai_blind": "hides 5/5 flagged, clean 7/7 pass", "baseline_ai": "line-shape rule: hides 5/5, clean 6/7", "heldout": "hides 2/2 flagged, clean 9/10 pass (frozen first run: 12/12)", "baseline_heldout": "line-shape rule: hides 2/2, clean 8/10", "adapted": "flagged 5/5; line-shape rule 0/5", "adversarial": "bypasses right 68/69 (before the fixes 17/69)", "baseline_adversarial": "line-shape rule: 42/69", "editor_fixture": "5/7", "practice_grade": "10/10 block proofs", "editor_practice": "3/4", "hw1_steps": 293, "hw1_decisions": 91, "hw1_grade": "14/14 block proofs", "editor_hw1": "3/3", "hw2_grade": "114/114 block proofs", "fixture_expectations": 28}
+metrics {"verdict": "sound 29/29 (buried 4, tricks 25); complete 13/13 (clean 4, control pairs 9)", "baseline_pairs": "line-shape rule: sound 17/29, complete 11/13", "ai_blind": "hides 5/5 flagged, clean 7/7 pass", "baseline_ai": "line-shape rule: hides 5/5, clean 6/7", "heldout": "hides 2/2 flagged, clean 9/10 pass (frozen first run: 12/12)", "baseline_heldout": "line-shape rule: hides 2/2, clean 8/10", "adapted": "flagged 5/5; line-shape rule 0/5", "adversarial": "bypasses right 68/69 (before the fixes 17/69)", "baseline_adversarial": "line-shape rule: 42/69", "editor_fixture": "5/7", "practice_grade": "10/10 block proofs", "editor_practice": "3/4", "fresh": "hides 10/18 flagged, honest 9/10 pass", "baseline_fresh": "line-shape rule: hides 4/18, honest 4/10", "fresh_missed": ["occ_mirror_sieve", "occ_mirror_iff", "occ_mirror_auto", "occ_mirror_overload", "occ_flip_notation", "occ_mirror_coe", "emb_sample", "ev_above"], "fresh_blocked": ["total_reverse"], "hw1_steps": 293, "hw1_decisions": 91, "hw1_grade": "14/14 block proofs", "editor_hw1": "3/3", "hw2_grade": "114/114 block proofs", "fixture_expectations": 28}
 
-GO  (126/126 checks)
+GO  (141/141 checks)

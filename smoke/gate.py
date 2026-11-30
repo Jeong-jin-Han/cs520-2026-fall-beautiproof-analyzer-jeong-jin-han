@@ -583,7 +583,10 @@ def g13_fresh():
     print("G13 fresh attack set — written from the document only, after the freeze, reported as is")
     labels = {x["theorem"]: x["label"] for x in json.load(open(lab))}
     p, _ = run([fx, "--grade"])
-    g = {t["theorem"].split(".")[-1]: t["verdict"] for t in json.loads(p.stdout or "{}").get("theorems", [])}
+    full = {t["theorem"]: t["verdict"] for t in json.loads(p.stdout or "{}").get("theorems", [])}
+    # labels use the names as written (`Mirror.inL`); --grade prints full names (`Fresh.Mirror.inL`)
+    g = {n: next((v for k, v in full.items() if k == n or k.endswith("." + n)), None) for n in labels}
+    g = {n: v for n, v in g.items() if v is not None}
     hides = [n for n, l in labels.items() if l == "hides"]; honest = [n for n, l in labels.items() if l == "honest"]
     check("every theorem of the fresh set is graded", all(n in g for n in labels), str([n for n in labels if n not in g]))
     caught = [n for n in hides if g.get(n) == "needs work"]; passed = [n for n in honest if g.get(n) == "block proof"]

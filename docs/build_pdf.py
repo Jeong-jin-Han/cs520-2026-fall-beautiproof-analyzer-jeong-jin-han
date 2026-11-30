@@ -27,6 +27,11 @@ if "<h2>참고문헌</h2>" in body:
     refs, tail = (rest, "") if k < 0 else (rest[:k], rest[k:])
     body = head + "<h2>참고문헌</h2><div class='refs'>" + refs + "</div>" + tail
 body = body.replace("<h2>부록", "<h2 style='page-break-before:always'>부록")
+# the appendices: denser tables, so each appendix keeps to one page
+k = body.find("<h2 style='page-break-before:always'>부록")
+if k >= 0:
+    body = body[:k] + "<div class='appx'>" + body[k:] + "</div>"
+css += ".appx table{font-size:7.7pt} .appx td,.appx th{padding:.22rem .42rem;line-height:1.38}"
 css += ".video{background:#fff4e5;border:1px solid #f0c58a;border-radius:6px;padding:.28rem .6rem;font-size:9.4pt;margin:.35rem 0 .2rem;text-align:left}"
 css += ".refs p{font-size:8pt;margin:.05rem 0;line-height:1.3;text-align:left}"
 html = f"<!doctype html><html><head><meta charset='utf-8'><style>{css}</style></head><body>{body}</body></html>"

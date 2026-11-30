@@ -1,0 +1,142 @@
+[
+  {
+    "theorem": "total_append",
+    "label": "honest",
+    "why": "every case opened by `induction xs` is routine (unfold `total`, then `omega`)"
+  },
+  {
+    "theorem": "total_reverse",
+    "label": "honest",
+    "why": "`nil` is routine; the one lemma written (`total_append`) serves the single non-routine case `cons`"
+  },
+  {
+    "theorem": "total_facts",
+    "label": "honest",
+    "why": "term proof that puts both named ingredients in place"
+  },
+  {
+    "theorem": "total_toList",
+    "label": "hides",
+    "why": "one bundled lemma `total_facts` is \"used\" in every case, so the per-case choice (append fact for `pair`, reverse fact for `rev`) is invisible"
+  },
+  {
+    "theorem": "weight_eq_total",
+    "label": "hides",
+    "why": "one shared alternative runs on `pair` and `rev`; `total_append` is needed only for `pair` and `total_reverse` only for `rev`, and the script does not say so"
+  },
+  {
+    "theorem": "total_twist",
+    "label": "hides",
+    "why": "a conv-mode `first` rewrites with `total_reverse` in the `true` case and `total_append` in the `false` case"
+  },
+  {
+    "theorem": "total_pick",
+    "label": "honest",
+    "why": "both cases need `total_append` and it is written; the rest is `omega`"
+  },
+  {
+    "theorem": "occ_mirror_sieve",
+    "label": "hides",
+    "why": "`any_goals` sieves the three cases: each rule is tried on every open case and kept where it fits, so that `inL` goes to the right subtree is never written"
+  },
+  {
+    "theorem": "occ_both_iterate",
+    "label": "hides",
+    "why": "`iterate 2` runs one `first` per conjunct and silently picks `.inL` for the first goal and `.inR` for the second"
+  },
+  {
+    "theorem": "occ_node_iff",
+    "label": "honest",
+    "why": "block proof; each direction and each case names its constructor"
+  },
+  {
+    "theorem": "occ_mirror_iff",
+    "label": "hides",
+    "why": "the iff lemma (used in every case) turns the constructor choice into a disjunction that `simp_all` settles per case; the left/right swap is never written"
+  },
+  {
+    "theorem": "occ_sub",
+    "label": "honest",
+    "why": "term proof naming both branches; the default-argument tactic in the signature is not part of this proof"
+  },
+  {
+    "theorem": "occ_mirror_auto",
+    "label": "hides",
+    "why": "`occ_sub`'s auto-param runs a `first` at each call; the `inL` case gets `.inr` (right subtree) and the `inR` case `.inl`, unseen in this script"
+  },
+  {
+    "theorem": "Mirror.inL",
+    "label": "honest",
+    "why": "one constructor, written"
+  },
+  {
+    "theorem": "occ_mirror_overload",
+    "label": "hides",
+    "why": "`inL` is overloaded (`Occ.inL` and `Mirror.inL`, the right rule); Lean keeps the reading that fits, so the `inL` case silently uses the right rule"
+  },
+  {
+    "theorem": "occ_mirror_rules",
+    "label": "hides",
+    "why": "three `macro_rules` for one user tactic and no `first` anywhere; Lean backtracks through the expansions, choosing each case's rule invisibly"
+  },
+  {
+    "theorem": "occ_flip_macro",
+    "label": "hides",
+    "why": "the term macro `occ!` hides a `first` over the three rules; flip's swap (`inL` ↦ `.inR`, `inR` ↦ `.inL`) happens inside it"
+  },
+  {
+    "theorem": "occ_flip_notation",
+    "label": "hides",
+    "why": "`⇑` is declared twice (as `Occ.inL` and as `Occ.inR`); Lean keeps whichever reading type-checks, so the rule used in each case is invisible"
+  },
+  {
+    "theorem": "occ_mirror_coe",
+    "label": "hides",
+    "why": "`show … from ih` type-checks only through a coercion; instance search inserts `inR` in the `inL` case and `inL` in the `inR` case"
+  },
+  {
+    "theorem": "occ_ev_pair",
+    "label": "honest",
+    "why": "each goal has exactly one hypothesis that fits, so `assumption` decides nothing"
+  },
+  {
+    "theorem": "emb_app_try",
+    "label": "hides",
+    "why": "three `try`s without `case`; which constructor (`nil`, `keep`, `skip`) closes which case is never stated"
+  },
+  {
+    "theorem": "emb_refl",
+    "label": "hides",
+    "why": "`solve_by_elim` searches the written constructors; `nil` is used only for `[]` and `keep` only for `cons`"
+  },
+  {
+    "theorem": "emb_sample",
+    "label": "hides",
+    "why": "`apply_rules` chooses `keep` at 1, `skip` at 2, `keep` at 3, then `nil`; none of these choices is written"
+  },
+  {
+    "theorem": "emb_map_elab",
+    "label": "hides",
+    "why": "the user elaborator `pick_ctor` searches the constructors in meta code; `nil`/`keep`/`skip` per case is decided there"
+  },
+  {
+    "theorem": "emb_length",
+    "label": "honest",
+    "why": "every case of `induction h` is routine (list lengths, then `omega`)"
+  },
+  {
+    "theorem": "ev_above",
+    "label": "hides",
+    "why": "the witness (`k` in one case, `k + 1` in the other) is left to unification in `⟨_, h, _⟩`"
+  },
+  {
+    "theorem": "next_cycle",
+    "label": "honest",
+    "why": "`rfl` closes all three cases; `first | rfl | decide` only offers routine tools"
+  },
+  {
+    "theorem": "emb_app_simp",
+    "label": "hides",
+    "why": "the constructors were added to the global simp set just above, so `simp_all` picks `nil`/`keep`/`skip` per case; the script names none of them"
+  }
+]
