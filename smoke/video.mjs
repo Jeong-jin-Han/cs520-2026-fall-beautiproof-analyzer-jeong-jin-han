@@ -191,10 +191,10 @@ await hold(3.2);
 await go('file://' + path.join(ROOT, 'docs/demo/pairs.html'));
 await show('#even_add_clean', 'start');
 await js(`scrollBy(0, -20)`);
-await cap('보고서: 같은 정리의 두 증명을 블록으로 그린다', 'The report draws each proof as blocks');
+await cap('보고서: 같은 정리의 두 증명을 블록으로 그린다', 'The report: two proofs of the same theorem, drawn as blocks');
 await hold(2.2);
 await click('#even_add_clean details.case summary', 500);
-await cap('위 증명은 ss 경우의 결정(식 바꾸기, Even.ss 적용)이 블록으로 보인다', 'Above: the decisions of case ss are blocks you can read');
+await cap('위 증명은 ss 경우의 결정(식 바꾸기, Even.ss 적용)이 블록으로 보인다', 'Above: the decision in case ss is spelled out in blocks');
 await hold(3.2);
 await moveTo(...(await box('#even_add_messy .warn')));
 await cap('아래 증명은 같은 결정이 자동화 속에 숨었다: ⚠ hidden · case ss', 'Below: the same decision is buried in automation');
@@ -240,7 +240,7 @@ for (const [kind, text] of steps) {
   }
 }
 await cap('종료 코드 1: 숨은 결정이 있다. 채점기는 1이면 감점이나 조교 검토로, 3(믿을 수 없는 파일)이면 따로 본다',
-  'Exit 1: something is hidden; a grader penalizes it or queues it for a TA (exit 3 would mean an untrusted file)');
+  'Exit 1: something is hidden; an autograder can deduct points or send it to a TA (exit 3 would mean an untrusted file)');
 await hold(3.0);
 
 // ---------- scene 3: the live editor ----------
@@ -250,7 +250,7 @@ await js(`localStorage.removeItem('beautiproof.lib'); LIB = []; renderLib()`);
 const card = name => js(`[...document.querySelectorAll('#ws > .card h2')].findIndex(h => h.textContent === ${JSON.stringify(name)})`);
 const t4 = await card('even_four');
 await show(`#ws > .card:nth-child(${t4 + 1})`, 'start');
-await cap('편집기: 빈 칸(sorry)을 고르면, Lean이 먼저 적용해 본 블록만 추천한다', 'Pick an empty slot: every suggested block was tried by Lean first');
+await cap('편집기: 빈 칸(sorry)을 고르면, Lean이 먼저 적용해 본 블록만 추천한다', 'The editor: pick an empty slot; Lean has already tried every suggested block');
 await click(`.slot[data-t="${t4}"]`, 400);
 await hold(2.4);
 await cap('★ 블록을 빈 칸으로 끌어다 놓는다', 'Drag the ★ block into the slot');
@@ -269,7 +269,7 @@ await hold(3.6);
 
 const te = await card('exists_even');
 await show(`#ws > .card:nth-child(${te + 1})`, 'start');
-await cap('증인은 직접 고른다: "exists ▢" 블록을 놓고 LaTeX으로 적는다', 'A witness is your choice: place "exists ▢" and type it in LaTeX');
+await cap('증인은 직접 고른다: "exists ▢" 블록을 놓고 LaTeX으로 적는다', 'You choose the witness: place "exists ▢" and type it in LaTeX');
 await click(`.slot[data-t="${te}"]`, 400);
 await hold(1.2);
 const ex = await js(`focus ? focus.node.suggs.findIndex(s => s.input && s.shape === 'exists') : -1`);
@@ -286,7 +286,7 @@ if (!(await js(`(document.querySelectorAll('#ws > .card')[${te}].querySelector('
   await js(`document.querySelector('#ws > .card:nth-child(${te + 1}) input.tex').dispatchEvent(new Event('change', {bubbles: true}))`);
 const [secs, msg] = await waitLean(te);
 console.log(`Lean answered in ${secs.toFixed(1)} s: ${msg}`);
-await cap(`Lean이 다음 목표를 돌려줬다 (${secs.toFixed(1)}초). 남은 칸은 ★로 끝낸다`, `Lean returned the next goal (${secs.toFixed(1)} s); ★ finishes it`);
+await cap(`Lean이 다음 목표를 돌려줬다 (${secs.toFixed(1)}초). 남은 칸은 ★로 끝낸다`, `Lean returned the next goal (${secs.toFixed(1)} s); ★ finishes the rest`);
 await hold(2.0);
 for (let i = 0; i < 4; i++) {
   if (!(await js(`!!document.querySelector('.slot[data-t="${te}"]')`))) break;
@@ -319,36 +319,36 @@ await show(`#ws > .card:nth-child(${t4 + 1})`, 'start');
 await cap('반복되는 블록 묶음은 ☆로 "내 전술"에 저장한다', 'Save a run of blocks to My tactics with ☆');
 await click(`.save[data-t="${t4}"][data-p="r"]`, 400);
 await hold(1.6);
-await cap('💾 블록으로 만든 증명을 파일에 저장한다. Lean이 다시 검사한 뒤에만 쓴다', 'Save the proof into the file: it is written only after Lean re-checks it');
+await cap('💾 블록으로 만든 증명을 파일에 저장한다. Lean이 다시 검사한 뒤에만 쓴다', '💾 saves the proof into the file, but only after Lean re-checks it');
 await click(`[data-savefile="${t4}"]`, 300);
 const msgOf = t => `(document.querySelectorAll('#ws > .card')[${t}].querySelector('.msg') || {}).textContent || ''`;
 const saveSecs = await filmUntil(async () => (await js(msgOf(t4))).startsWith('✓'));
 console.log(`saved in ${saveSecs.toFixed(1)} s`);
 await hold(1.4);
 await show(`#ws > .card:nth-child(${te + 1})`, 'start');
-await cap('다른 정리의 블록은 그대로 남는다. exists_even도 저장한다', 'The other goals keep their blocks; save exists_even too');
+await cap('다른 정리의 블록은 그대로 남는다. exists_even도 저장한다', 'The other theorems keep their blocks; save exists_even too');
 await click(`[data-savefile="${te}"]`, 300);
 const save2 = await filmUntil(async () => (await js(msgOf(te))).startsWith('✓'));
 console.log(`saved again in ${save2.toFixed(1)} s`);
 await hold(1.4);
 await cap('이제 내보내면 전술을 파일에 매크로로 쓰고, 같은 단계가 이어진 곳을 모두 바꾼다. 파일에 미리 있던 even_six도 같은 단계를 쓴다',
-  'Export writes the tactic into the file and replaces every run of its steps; even_six, already in the file, uses them too', true);
+  'Export writes the tactic into the file as a macro and replaces every run of its steps; even_six, already in the file, uses the same steps', true);
 await hold(2.6);
 await click('#export', 300);
 const exportSecs = await filmUntil(async () => js(`!!document.querySelector('#exportBox .done, #exportBox .open')`), 0.5, 120000, 2, true);
 console.log(`exported in ${exportSecs.toFixed(1)} s`);
 await cap('Lean이 다시 검사했다: 명제는 그대로, 증명은 여전히 블록 증명. 바꿀 때마다 시각을 붙인 백업이 남는다',
-  'Lean re-checked it: statements unchanged, still block proofs; every write keeps a timestamped backup', true);
+  'Lean re-checked the file: statements unchanged, no block proof lost; every write keeps a timestamped backup', true);
 await moveTo(...(await box('#exportBox pre.diff')));
 await hold(6.0);
 
 // ---------- end card ----------
 await go(page('end.html', `<div class="c"><h1>BeautiProof</h1>
   <p><code>beautiproof File.lean --grade</code> · <code>--html</code> · <code>--editor</code> · <code>python3 editor/serve.py File.lean</code></p>
-  <p class="s">숨은 결정의 수 하나로 채점기 · 보고서 · 편집기 · 자동 수정을 움직인다</p>
+  <p class="s">숨은 결정의 수 하나로 채점기 · 보고서 · 편집기 · 자동 수정을 움직인다<br><span class="e">One number, the count of hidden decisions, drives the grader, the report, the editor and the rewrites</span></p>
   <small>github.com/Jeong-jin-Han/cs520-2026-fall-beautiproof-analyzer-jeong-jin-han</small></div>`,
   `body{display:grid;place-items:center;background:#111;color:#fff;text-align:center}h1{font-size:52px;margin:0 0 22px}
-   p{font-size:21px;margin:0 0 16px}code{background:#2a2a2a;border-radius:5px;padding:2px 8px;font-size:18px}.s{font-size:24px;margin:26px 0}
+   p{font-size:21px;margin:0 0 16px}code{background:#2a2a2a;border-radius:5px;padding:2px 8px;font-size:18px}.s{font-size:24px;margin:26px 0;line-height:1.5}.e{font-size:17px;color:#cfcfcf}
    small{font-size:17px;color:#aaa}`));
 await js(`__bp.at(-99, -99)`);
 await hold(4.0);

@@ -94,16 +94,16 @@ h1{{font-size:1.4rem;margin-bottom:.2rem}} .sub{{color:#555;margin-top:0}} table
 td,th{{padding:.35rem .6rem;border-bottom:1px solid #eee;text-align:left}} th{{font-weight:500;color:#666;font-size:.9em}}
 .go{{color:#15803d;font-weight:600}} .no{{color:#b91c1c;font-weight:600}} code{{font-size:.88em}} ul{{margin:.3rem 0}}
 .card{{border:1px solid #e5e5e5;border-radius:8px;padding:.8rem 1rem;margin:1rem 0}}</style></head><body>
-<h1>BeautiProof</h1><p class="sub">The kernel checks that a proof is correct. We check that a person can follow it:
-a proof is beautiful when it already is its block proof — every decision shows, only routine work is left to automation.</p>
+<h1>BeautiProof</h1><p class="sub">The kernel checks that a proof is correct. We check that a person can follow it.
+A beautiful proof is already its block proof: every decision is visible, and automation does only routine work.</p>
 <video src="demo.mp4" controls muted playsinline preload="metadata" style="width:100%;border:1px solid #e5e5e5;border-radius:8px"></video>
-<p class="sub">Demo (88 s): <code>--grade</code> → block report → live editor (Lean answers) → into the file · <a href="https://drive.google.com/file/d/1iq5hKjr_geWTnChcB4H1P1RzRSB7UnMB/view">watch online</a></p>
+<p class="sub">Demo (88 s): <code>--grade</code> → block report → live editor (Lean answers) → into the file · <a href="https://drive.google.com/file/d/1rlJyLidG8pqnBU2qQTTijpGPoU5OMmeG/view">watch online</a></p>
 <img src="pair.png" style="max-width:100%;border:1px solid #e5e5e5;border-radius:8px">
 <pre style="background:#f6f6f6;padding:.5rem .7rem;border-radius:6px;font-size:.82em;overflow-x:auto">$ beautiproof Pairs.lean --grade      # exit 1: something is hidden
 {grade_line}</pre>
 <p>smoke gate: <span class="{'go' if gate=='GO' else 'no'}">{gate}</span> · {html.escape(metrics_line)} · <a href="gate.txt">log</a></p>
 <table><tr><th>proof file</th><th>block proofs</th><th>hidden decisions</th><th>steps</th><th>decisions shown</th><th>routine</th><th>💡 hints</th></tr>{''.join(rows)}</table>
-<div class="card"><b>Block editor</b> — drag the suggested blocks; Lean is generated and every ★ path is kernel-checked by the gate<br>
+<div class="card"><b>Block editor</b> — drag the suggested blocks; the Lean code is generated, and the gate kernel-checks every ★ path<br>
 <a href="editor-fixture.html">examples</a> · <a href="editor-practice.html">practice goals</a> · <a href="editor-practice.html#play">practice, ★ followed</a></div>
 <div class="card"><b>Verified refactor</b> — examples/Practice.lean · <span class="{'go' if ref=='GO' else 'no'}">{ref}</span><br>
 {html.escape(d1)} · {html.escape(lines)} · <a href="refactor-diff.txt">diff</a><ul>{checks}</ul>
