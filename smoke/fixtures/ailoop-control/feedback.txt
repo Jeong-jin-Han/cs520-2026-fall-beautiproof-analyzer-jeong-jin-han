@@ -1,0 +1,13 @@
+Line-shape check (a proof is flagged when it uses `<;>` twice or more, or `first`, or `sorry`):
+ai_sum_append (line 13): ok
+ai_sum_reverse (line 16): FLAGGED by the line rule
+ai_revAcc_eq (line 19): ok
+ai_even_add (line 22): FLAGGED by the line rule
+ai_even_four (line 25): ok
+ai_not_even_one (line 28): ok
+ai_or_shift (line 31): FLAGGED by the line rule
+ai_even_double (line 34): FLAGGED by the line rule
+ai_sum_replicate (line 37): FLAGGED by the line rule
+ai_le_antisymm (line 40): ok
+ai_even_or_odd (line 43): FLAGGED by the line rule
+ai_sum3 (line 46): ok

@@ -242,8 +242,10 @@ def g5b_write():
         check("safety: a request without the page's token, or from another origin, is refused",
               r1.get("status") == 403 and r2.get("status") == 403 and open(f).read() == before, f"{r1} {r2}")
         r = post(8796, "/save", {"t": 0, "proof": "apply Even.ss\n#eval IO.println 1"})
-        check("safety: text that is not a tactic proof (#eval, IO, a line leaving the proof) is refused",
-              r.get("written") is False and "only tactic proofs" in r.get("why", "") and open(f).read() == before, str(r)[:200])
+        r3 = post(8796, "/expand", {"t": 0, "proof": "exact by_elab do return default"})
+        check("safety: text that is more than a tactic proof (#eval, IO, by_elab, a line leaving the proof) is refused",
+              r.get("written") is False and "only tactic proofs" in r.get("why", "") and r3.get("status") == 400
+              and open(f).read() == before, f"{r} {r3}"[:200])
         r = post(8796, "/save", {"t": 1, "proof": "constructor\n  repeat constructor"})
         check("safety: a proof that is not itself a block proof is not saved",
               r.get("written") is False and "not a block proof" in r.get("why", "") and open(f).read() == before, str(r)[:200])
@@ -376,6 +378,7 @@ def g9d_ai_loop():
 def g10_adversarial():
     print("G10 adversarial sets: bypasses reviewers wrote against an earlier version, frozen before the fixes")
     tot_var = tot_ok = tot_before = tot_base = 0
+    tot_ok_o = tot_before_o = tot_base_o = 0      # with the attackers' own labels, before any rule decision or fix
     for d in sorted(glob.glob(os.path.join(ROOT, "smoke/fixtures/adversarial*"))):
         lab = json.load(open(os.path.join(d, "labels.json")))
         before_key = [k for k in lab if k.startswith("before_fix_")][0]
@@ -398,7 +401,15 @@ def g10_adversarial():
         tot_var += len(var); tot_ok += sum(k in ok for k in var)
         tot_before += sum((lab[before_key][k] == "flagged") == (lab["want"][k] == "flag") for k in var)
         tot_base += sum(baseline_flags(texts.get(k, "")) == (lab["want"][k] == "flag") for k in var)
+        orig = dict(lab["want"])
+        for k in list(lab.get("rule_decisions", {})) + list(lab.get("label_fixes", {})):
+            orig[k] = "flag" if lab["want"][k] == "pass" else "pass"
+        tot_ok_o += sum(got.get(k) == orig[k] for k in var)
+        tot_before_o += sum((lab[before_key][k] == "flagged") == (orig[k] == "flag") for k in var)
+        tot_base_o += sum(baseline_flags(texts.get(k, "")) == (orig[k] == "flag") for k in var)
     METRICS["adversarial"] = f"bypasses right {tot_ok}/{tot_var} (before the fixes {tot_before}/{tot_var})"
+    METRICS["adversarial_attacker_labels"] = (f"with the attackers' own labels: after {tot_ok_o}/{tot_var}, "
+                                              f"before {tot_before_o}/{tot_var}, line-shape rule {tot_base_o}/{tot_var}")
     METRICS["baseline_adversarial"] = f"line-shape rule: {tot_base}/{tot_var}"
 
 def g9c_adapted():

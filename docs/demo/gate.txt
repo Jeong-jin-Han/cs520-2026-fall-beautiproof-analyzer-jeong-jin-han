@@ -105,7 +105,7 @@ G5 live editor — type a witness in the browser, Lean answers
   PASS  browser: claim typed in LaTeX → Lean → ★ → proof complete
 G5b live editor writes the file — /save and /macros, only after Lean re-checks
   PASS  safety: a request without the page's token, or from another origin, is refused
-  PASS  safety: text that is not a tactic proof (#eval, IO, a line leaving the proof) is refused
+  PASS  safety: text that is more than a tactic proof (#eval, IO, by_elab, a line leaving the proof) is refused
   PASS  safety: a proof that is not itself a block proof is not saved
   PASS  save: a block-built proof replaces the `sorry` in the file
   PASS  export: the tactic is written into the file and every run of its steps uses it (4)
@@ -143,7 +143,7 @@ G13 fresh attack set — written from the document only, after the freeze, repor
 G3 real homework — HW1 Slang/Types.lean
   PASS  exits 0
   PASS  under 60 s
-        steps=293 decide=91 frame=109 mech=93 (30.4s)
+        steps=293 decide=91 frame=109 mech=93 (16.7s)
   PASS  decisions are a minority (< 50%)
   PASS  HW1 report: no dagger noise
   PASS  HW1 report: no echoed reasons
@@ -163,6 +163,6 @@ G4 block editor — follow the ★ blocks, then ask Lean (hw1)
 G3b real homework — HW2, every file
   PASS  every honest HW2 file grades exit 0 (114/114 block proofs)
 
-metrics {"verdict": "sound 29/29 (buried 4, tricks 25); complete 13/13 (clean 4, control pairs 9)", "baseline_pairs": "line-shape rule: sound 17/29, complete 11/13", "ai_blind": "hides 5/5 flagged, clean 7/7 pass", "baseline_ai": "line-shape rule: hides 5/5, clean 6/7", "heldout": "hides 2/2 flagged, clean 9/10 pass (frozen first run: 12/12)", "baseline_heldout": "line-shape rule: hides 2/2, clean 8/10", "adapted": "flagged 5/5; line-shape rule 0/5", "adversarial": "bypasses right 68/69 (before the fixes 17/69)", "baseline_adversarial": "line-shape rule: 42/69", "editor_fixture": "5/7", "practice_grade": "10/10 block proofs", "editor_practice": "3/4", "fresh": "hides 10/18 flagged, honest 9/10 pass", "baseline_fresh": "line-shape rule: hides 4/18, honest 4/10", "fresh_missed": ["occ_mirror_sieve", "occ_mirror_iff", "occ_mirror_auto", "occ_mirror_overload", "occ_flip_notation", "occ_mirror_coe", "emb_sample", "ev_above"], "fresh_blocked": ["total_reverse"], "hw1_steps": 293, "hw1_decisions": 91, "hw1_grade": "14/14 block proofs", "editor_hw1": "3/3", "hw2_grade": "114/114 block proofs", "fixture_expectations": 28}
+metrics {"verdict": "sound 29/29 (buried 4, tricks 25); complete 13/13 (clean 4, control pairs 9)", "baseline_pairs": "line-shape rule: sound 17/29, complete 11/13", "ai_blind": "hides 5/5 flagged, clean 7/7 pass", "baseline_ai": "line-shape rule: hides 5/5, clean 6/7", "heldout": "hides 2/2 flagged, clean 9/10 pass (frozen first run: 12/12)", "baseline_heldout": "line-shape rule: hides 2/2, clean 8/10", "adapted": "flagged 5/5; line-shape rule 0/5", "adversarial": "bypasses right 68/69 (before the fixes 17/69)", "adversarial_attacker_labels": "with the attackers' own labels: after 64/69, before 15/69, line-shape rule 38/69", "baseline_adversarial": "line-shape rule: 42/69", "editor_fixture": "5/7", "practice_grade": "10/10 block proofs", "editor_practice": "3/4", "fresh": "hides 10/18 flagged, honest 9/10 pass", "baseline_fresh": "line-shape rule: hides 4/18, honest 4/10", "fresh_missed": ["occ_mirror_sieve", "occ_mirror_iff", "occ_mirror_auto", "occ_mirror_overload", "occ_flip_notation", "occ_mirror_coe", "emb_sample", "ev_above"], "fresh_blocked": ["total_reverse"], "hw1_steps": 293, "hw1_decisions": 91, "hw1_grade": "14/14 block proofs", "editor_hw1": "3/3", "hw2_grade": "114/114 block proofs", "fixture_expectations": 28}
 
 GO  (141/141 checks)

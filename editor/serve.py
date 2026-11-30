@@ -11,8 +11,9 @@ This server puts that Lean in place of the theorem's `sorry`, runs
 Two requests change the file itself, and only after Lean re-checks the result
 (no errors, every statement and definition unchanged, no block proof lost, a saved proof
 itself a block proof; each old version is kept as File.lean.<time>.bak). The server only
-answers its own page (a token in the page, the Origin checked), refuses text that is not a
-tactic proof, and refuses to write when the file changed on disk since it was read:
+answers its own page (a token in the page; Origin and Host checked) — that is the boundary;
+on top, it refuses text that looks like more than a tactic proof (a best-effort filter), and
+refuses to write when the file changed on disk since it was read:
   /save    a proof built from blocks replaces the theorem's `sorry`
   /macros  saved tactics ("My tactics") are written as macros, and every run of
            their steps in the file is replaced by the tactic's name
@@ -46,8 +47,10 @@ def lean_run(path, project, flag):
                           capture_output=True, text=True, timeout=900)
 
 # what a proof sent from the page may not contain: commands, metaprogramming, IO
-FORBIDDEN = re.compile(r"#[a-z]|\b(run_tac|run_cmd|run_elab|run_meta|elab|elab_rules|macro|macro_rules|syntax|"
-                       r"initialize|unsafe|implemented_by|extern|import|open|set_option|attribute|IO|System)\b")
+# (best effort: the real boundary is the token; `_` counts as a separator, so `by_elab` is caught too)
+FORBIDDEN = re.compile(r"#[a-z]|(?<![A-Za-z0-9'])(run_tac|run_cmd|run_elab|run_meta|by_elab|elab|elab_rules|macro|macro_rules|"
+                       r"syntax|initialize|unsafe|implemented_by|extern|import|open|set_option|attribute|IO|System|"
+                       r"Lean\.Elab|Lean\.Meta|Lean\.Environment|writeModule)(?![A-Za-z0-9'])")
 MACRO_NAME = re.compile(r"^bp_[a-z0-9_]{1,40}$")
 
 def not_a_proof(text, col):
@@ -217,8 +220,9 @@ def main():
         def do_POST(self):
             if self.path not in ("/expand", "/save", "/macros"):
                 return self.send(404, "{}", "application/json")
-            origin = self.headers.get("Origin")
-            if self.headers.get("X-BP-Token") != token or (origin and origin not in own):
+            origin, host = self.headers.get("Origin"), self.headers.get("Host", "")
+            if (self.headers.get("X-BP-Token") != token or (origin and origin not in own)
+                    or host not in {f"127.0.0.1:{port}", f"localhost:{port}"}):
                 return self.refuse(403, "this server answers only the page it served")
             try:
                 req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
