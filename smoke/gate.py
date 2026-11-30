@@ -531,6 +531,7 @@ def g3b_hw2():
     METRICS["hw2_grade"] = f"{ok}/{n} block proofs"
 
 if __name__ == "__main__":
+    os.makedirs(os.path.join(ROOT, "tmp"), exist_ok=True)   # gitignored: absent in a fresh clone
     subprocess.run(["lake", "build"], cwd=ROOT, check=True, capture_output=True)
     fx = os.path.join(ROOT, "smoke/fixtures/Flow.lean")
     g1_fixture(fx); g2_html(fx); g7_pairs(); g7b_report(); g9_ai(); g9b_heldout(); g9c_adapted(); g9d_ai_loop(); g10_adversarial(); g8_oracle(); g8b_trust(); g4_editor(min_done=5); g6_offline(); g5_live(); g11_practice(); g3_hw1(); g3b_hw2()
