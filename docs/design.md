@@ -57,7 +57,7 @@ BeautiProof는 아름다운 증명의 필요조건인 따라갈 수 있음을 �
 
 | 꼴 | 숨은 결정으로 보는 때 | 예 |
 |---|---|---|
-| 경우를 나눈 뒤 같은 처리 (`<;>`, `all_goals`, `any_goals`, `repeat`, `case a \| b`) | 도구 상자로 끝나지 않는 경우를 탐색(`first`, `solve`, `simp_all`, `constructor`, 사용자 매크로)이나 강한 자동화(`grind`)가 처리했고, 적힌 보조정리나 가정이 모든 경우에 쓰이지는 않았다. 뒤 단계가 마무리한 경우는 그 단계가 대안을 골랐거나 프로젝트 보조정리를 썼을 때 센다 | `rcases h <;> first …`, `rcases h <;> grind [Even.ss]`는 숨김. `constructor <;> simp [sum_append]`는 보임 |
+| 경우를 나눈 뒤 같은 처리 (`<;>`, `all_goals`, `any_goals`, `repeat`, <code>case a &#124; b</code>) | 도구 상자로 끝나지 않는 경우를 탐색(`first`, `solve`, `simp_all`, `constructor`, 사용자 매크로)이나 강한 자동화(`grind`)가 처리했고, 적힌 보조정리나 가정이 모든 경우에 쓰이지는 않았다. 뒤 단계가 마무리한 경우는 그 단계가 대안을 골랐거나 프로젝트 보조정리를 썼을 때 센다 | `rcases h <;> first …`, `rcases h <;> grind [Even.ss]`는 숨김. `constructor <;> simp [sum_append]`는 보임 |
 | 한 목표의 자동화 | 강한 자동화가 끝냈거나, 탐색이나 사용자 매크로가 대안을 골랐거나, 증명 항이 적히지 않은 프로젝트 보조정리를 쓴다. `local`·`scoped` simp 속성을 붙인 정리, 명제를 타입으로 갖는 `def`, 증명을 담은 인스턴스도 보조정리로 센다 | `sum.eq_2`처럼 Lean이 만든 등식은 정의를 펼친 것이라 보임 |
 | 이름 없는 가정 (`‹_›`, `by assumption`) | Lean이 찾던 타입에 들어맞는 가정이 둘 이상이다 | 하나뿐이면 보이므로 가려진 이름(`h✝`)으로 둬도 된다 |
 | 생성자 | 그 자리에 맞는 생성자가 둘 이상인데 그중 하나를 쓴다. `Exists.intro`는 증인을 고른다 | `Or.inl`, 사용자가 정의한 `Either.l`, 단계 관계의 합동 규칙 하나는 고른 것으로 셈. `Even 4`에 쓴 `repeat constructor`는 보임 |
