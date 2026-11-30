@@ -199,6 +199,53 @@ def g5_live():
     finally:
         srv.terminate()
 
+def g5b_write():
+    print("G5b live editor writes the file — /save and /macros, only after Lean re-checks")
+    if not HAS_CHROME:
+        print("  SKIP  google-chrome not found (the browser checks need it)"); return
+    import socket, urllib.request
+    d = os.path.join(ROOT, "tmp", "gate-write"); shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
+    f = os.path.join(d, "Macros.lean"); shutil.copyfile(os.path.join(ROOT, "smoke/fixtures/Macros.lean"), f)
+    e = os.path.join(d, "Editor.lean"); shutil.copyfile(os.path.join(ROOT, "smoke/fixtures/Editor.lean"), e)
+    def serve(path, port):
+        p = subprocess.Popen([sys.executable, os.path.join(ROOT, "editor/serve.py"), path, "--port", str(port)],
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        for _ in range(120):
+            try:
+                socket.create_connection(("127.0.0.1", port), timeout=0.5).close(); return p
+            except OSError:
+                time.sleep(0.5)
+        return p
+    def post(port, url, body):
+        return json.load(urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{port}{url}",
+                                                data=json.dumps(body).encode()), timeout=600))
+    mac = {"name": "bp_by_rule_even_ss", "lean": "apply Even.ss; apply Even.ss; apply Even.zero"}
+    srv = serve(f, 8796)
+    try:
+        r = post(8796, "/save", {"t": 0, "proof": "apply Even.ss\n" + "  apply Even.ss\n" * 3 + "  apply Even.zero"})
+        check("save: a block-built proof replaces the `sorry` in the file", r.get("written") is True, str(r)[:200])
+        r = post(8796, "/macros", {"macros": [mac]})
+        text = open(f).read()
+        check("export: the tactic is written into the file and every run of its steps uses it (4)",
+              r.get("written") is True and r.get("places") == 4 and text.count("bp_by_rule_even_ss") == 5, str(r)[:200])
+        p, _ = run([f, "--grade"])
+        gj = json.loads(p.stdout or "{}")
+        check("the rewritten file: no Lean errors, trusted, every proof still a block proof",
+              p.returncode == 0 and gj.get("untrusted") == [] and all(t["verdict"] == "block proof" for t in gj.get("theorems", [])),
+              f"rc={p.returncode} {[(t['theorem'], t['verdict']) for t in gj.get('theorems', [])]}")
+        check("the old file is kept as .bak", os.path.exists(f + ".bak"))
+        r = post(8796, "/macros", {"macros": [{"name": "omega", "lean": "apply Even.ss; apply Even.zero"}]})
+        check("a tactic named like a library tactic is refused and the file is left alone",
+              r.get("written") is False and open(f).read() == text, str(r)[:200])
+    finally:
+        srv.terminate()
+    srv = serve(e, 8795)
+    try:
+        out = chrome("http://127.0.0.1:8795/#writetest")
+        check("browser: ☆ then export writes the tactic into the file", 'id="writetest">OK' in out, selftest(out, "writetest"))
+    finally:
+        srv.terminate()
+
 def g7_pairs():
     print("G7 the verdict, judged like Expecto (safe / complete)")
     fx = os.path.join(ROOT, "smoke/fixtures/Pairs.lean")
@@ -534,7 +581,7 @@ if __name__ == "__main__":
     os.makedirs(os.path.join(ROOT, "tmp"), exist_ok=True)   # gitignored: absent in a fresh clone
     subprocess.run(["lake", "build"], cwd=ROOT, check=True, capture_output=True)
     fx = os.path.join(ROOT, "smoke/fixtures/Flow.lean")
-    g1_fixture(fx); g2_html(fx); g7_pairs(); g7b_report(); g9_ai(); g9b_heldout(); g9c_adapted(); g9d_ai_loop(); g10_adversarial(); g8_oracle(); g8b_trust(); g4_editor(min_done=5); g6_offline(); g5_live(); g11_practice(); g3_hw1(); g3b_hw2()
+    g1_fixture(fx); g2_html(fx); g7_pairs(); g7b_report(); g9_ai(); g9b_heldout(); g9c_adapted(); g9d_ai_loop(); g10_adversarial(); g8_oracle(); g8b_trust(); g4_editor(min_done=5); g6_offline(); g5_live(); g5b_write(); g11_practice(); g3_hw1(); g3b_hw2()
     ok = all(results)
     METRICS["fixture_expectations"] = sum(1 for _ in re.finditer(r"@(decide|frame|mech)\b|@why:", "\n".join(
         l for l in open(fx).read().splitlines() if "-- @" in l and not l.lstrip().startswith("--"))))

@@ -4,7 +4,7 @@ CS520 (2026 Fall) Lean proof beauty analyzer contest.
 
 > The kernel checks that a proof is correct. We check that a person can follow it.
 
-**▶ [Demo video (70 s), plays in the browser](https://drive.google.com/file/d/1gIC_meWOMjQMhnBB7WC2qHyZEwNIcgeJ/view)** ([mp4 in the repo](docs/demo/demo.mp4)) · [design document (PDF, Korean)](docs/design.pdf) · [demo pages](docs/demo/index.html) · [try it: examples/](examples)
+**▶ [Demo video (86 s), plays in the browser](https://drive.google.com/file/d/1zFjUMmM0DxYBABpvbk0wjIx2EsuHsRvM/view)** ([mp4 in the repo](docs/demo/demo.mp4)) · [design document (PDF, Korean)](docs/design.pdf) · [demo pages](docs/demo/index.html) · [try it: examples/](examples)
 
 ![BeautiProof at a glance: ask Lean at every step whether the reader's toolbox closes the goal; read each case's proof term; count the hidden decisions](docs/img/overview.png)
 
@@ -15,9 +15,9 @@ CS520 (2026 Fall) Lean proof beauty analyzer contest.
 - How it differs from proof visualizers (Paperproof, Alectryon, `#explode`), style linters, proof shorteners (ProofOptimizer), teaching languages (Verbose Lean, Waterproof) and LLM tactic suggestion (LeanCopilot): those show or change proofs; BeautiProof asks Lean which steps need the reader's thought, and one answer drives the verdict, the report, the editor and the rewrites (design doc §8).
 - Try it without the course homework (which stays private and is not in this repository): [examples/](examples) — `Practice.lean` (binary trees, written for this repository), `PracticeAutomated.lean` (one theorem written as automation chains: `<;> first`, `simp_all [constructors]`, `grind`), `PracticeEditor.lean` (the same goals left open for the editor). The gate's G11 runs every feature on them.
 - Demo pages (no homework repositories needed): [docs/demo/index.html](docs/demo/index.html) — download and open in a browser.
-- Demo video (70 s, the real tool on screen): `--grade` → block report → live editor (Lean checks a witness typed in LaTeX) → My tactics. Re-record with `node smoke/video.mjs`; the figure above with `python3 smoke/overview.py`.
+- Demo video (86 s, the real tool on screen, waits for Lean not cut): `--grade` → block report → live editor (Lean checks a witness typed in LaTeX) → save the proof into the file → export My tactics: the file is refactored and Lean re-checks it. Re-record with `node smoke/video.mjs`; the figure above with `python3 smoke/overview.py`.
 - Block report (`--html`): each proof as stacked blocks; only the steps where the author had to choose are shown, the rest folds.
-- Block editor (`--editor`): drag suggested blocks into a `sorry`; every suggestion is checked by Lean first.
+- Block editor (`--editor`): drag suggested blocks into a `sorry`; every suggestion is checked by Lean first. With `editor/serve.py`, 💾 saves a finished proof into the file, and exporting My tactics writes them into the file as macros and replaces every run of their steps; each write happens only after Lean re-checks the file (statements unchanged, still block proofs, the old file kept as `.bak`).
 - Verified refactor (`smoke/refactor_gate.py`): repeated `cases` chains become `obtain`, then Lean re-checks the file and every statement.
 
 ```

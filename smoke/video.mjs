@@ -26,7 +26,12 @@ const proof = src.slice(at, at + 2);
 
 // ---------- processes: live editor server, headless Chrome ----------
 const procs = [];
-const srv = spawn('python3', [path.join(ROOT, 'editor/serve.py'), path.join(ROOT, 'smoke/fixtures/Editor.lean'), '--port', String(EPORT)],
+// the editor writes into its file: give it a copy (the fixture's goals, plus one finished proof
+// whose steps the saved tactic will replace)
+const LIVE_FILE = path.join(TMP, 'Editor.lean');
+fs.writeFileSync(LIVE_FILE, fs.readFileSync(path.join(ROOT, 'smoke/fixtures/Editor.lean'), 'utf8').trimEnd() +
+  '\n\ntheorem even_six : Even 6 := by\n  apply Even.ss\n  apply Even.ss\n  apply Even.ss\n  apply Even.zero\n');
+const srv = spawn('python3', [path.join(ROOT, 'editor/serve.py'), LIVE_FILE, '--port', String(EPORT)],
   { cwd: ROOT, stdio: 'ignore' });
 procs.push(srv);
 const chrome = spawn('google-chrome', ['--headless=new', '--disable-gpu', '--no-sandbox', '--hide-scrollbars',
@@ -160,7 +165,9 @@ async function waitLean(t) {             // the live editor asks Lean; keep film
   for (;;) {
     const msg = await js(`(document.querySelectorAll('#ws > .card')[${t}].querySelector('.msg') || {}).textContent || ''`);
     if (msg && msg !== 'asking Lean…') return [(Date.now() - t0) / 1000, msg];
+    const t1 = Date.now();
     await shot(0.25);
+    if (Date.now() - t1 < 250) await sleep(250 - (Date.now() - t1));   // a frame per quarter second of real time
     if (Date.now() - t0 > 60000) throw new Error('Lean did not answer');
   }
 }
@@ -286,15 +293,40 @@ for (let i = 0; i < 4; i++) {
 await moveTo(...(await box(`#ws > .card:nth-child(${te + 1}) .status`)));
 await hold(3.0);
 
-// ---------- scene 4: My tactics ----------
+// ---------- scene 4: into the file — save the proof, save the tactic, export ----------
+const nextLoad = () => new Promise(r => { const f = m => { if (m.method === 'Page.loadEventFired') { events.splice(events.indexOf(f), 1); r(); } }; events.push(f); });
+async function filmUntil(done, step = 0.5, ms = 120000) {     // real time: each frame lasts as long as it took
+  for (const t0 = Date.now(); Date.now() - t0 < ms; ) {
+    const t1 = Date.now();
+    if (await done()) return (Date.now() - t0) / 1000;
+    try { await shot(step); } catch {}
+    const left = step * 1000 - (Date.now() - t1);
+    if (left > 0) await sleep(left);
+  }
+  throw new Error('timed out while filming');
+}
 await show(`#ws > .card:nth-child(${t4 + 1})`, 'start');
 await cap('반복되는 블록 묶음은 ☆로 "내 전술"에 저장한다', 'Save a run of blocks to My tactics with ☆');
 await click(`.save[data-t="${t4}"][data-p="r"]`, 400);
 await hold(1.6);
-await cap('저장한 전술은 Lean 매크로로 내보내 다른 증명에서 쓴다', 'Export the saved tactic as a Lean macro');
-await click('#export', 400);
-await moveTo(...(await box('#exportBox textarea')));
-await hold(4.0);
+await cap('💾 블록으로 만든 증명을 파일에 저장한다. Lean이 다시 검사한 뒤에만 쓴다', 'Save the proof into the file: it is written only after Lean re-checks it');
+let loaded = false; nextLoad().then(() => { loaded = true; });
+await click(`[data-savefile="${t4}"]`, 300);
+const saveSecs = await filmUntil(async () => loaded);
+console.log(`saved in ${saveSecs.toFixed(1)} s`);
+await js(`new Promise(r => setTimeout(r, 900))`);
+await js(OVERLAY);
+await js(`__bp.at(${cx}, ${cy})`);
+await cap('저장됐다. 이제 내보내면 전술을 파일에 매크로로 쓰고, 같은 단계가 이어진 곳을 모두 그 전술로 바꾼다',
+  'Saved. Export now writes the tactic into the file and uses it wherever its steps follow one another');
+await hold(2.4);
+await click('#export', 300);
+const exportSecs = await filmUntil(async () => js(`!!document.querySelector('#exportBox .done, #exportBox .open')`));
+console.log(`exported in ${exportSecs.toFixed(1)} s`);
+await cap('Lean이 다시 검사했다: 명제는 그대로, 증명은 여전히 블록 증명. 원본은 .bak으로 남는다',
+  'Lean re-checked it: statements unchanged, still block proofs; the old file is kept as .bak');
+await moveTo(...(await box('#exportBox pre.diff')));
+await hold(5.5);
 
 // ---------- end card ----------
 await go(page('end.html', `<div class="c"><h1>BeautiProof</h1>

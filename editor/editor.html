@@ -36,6 +36,7 @@ pre{background:#f6f6f6;border-radius:6px;padding:.6rem;font-size:.84em;overflow-
 .status{font-size:.85em;margin-top:.5rem} .done{color:#15803d;font-weight:600} .open{color:#b45309} .msg{color:#555;margin-left:.5rem}
 button{font:inherit;font-size:.82em;border:1px solid #ccc;background:#fff;border-radius:5px;padding:.1rem .5rem;cursor:pointer;margin-left:.5rem}
 textarea{width:100%;height:8rem;font:12px ui-monospace,monospace}
+pre.diff{max-height:16rem;font-size:.78em} pre.diff .add{color:#15803d} pre.diff .del{color:#b91c1c}
 </style></head><body>
 <header><h1 id="title">BeautiProof · blocks</h1>
 <span class="legend"><i class="chip logic"></i>logic<i class="chip defn"></i>definition<i class="chip lemma"></i>lemma<i class="chip bg"></i>routine<i class="chip hyp"></i>hypothesis<i class="chip mine"></i>my tactic</span>
@@ -178,7 +179,7 @@ function render(){
     const open = openGoals(th.root);
     return `<div class="card"><h2>${esc(th.name)}</h2><div class="stmt">${m(th.statement)}</div>${slotHTML(t, th.root, 'r')}
       <div class="status">${open === 0 ? '<span class="done">✓ complete: every goal is closed</span>' : `<span class="open">${open} goal(s) open</span>`}
-      <button data-copy="${t}">copy Lean</button><button data-auto="${t}">★ follow the recommendation</button>${LIVE ? `<button data-live="${t}">↻ ask Lean</button>` : ''}${th.msg ? `<span class="msg">${esc(th.msg)}</span>` : ''}</div>
+      <button data-copy="${t}">copy Lean</button><button data-auto="${t}">★ follow the recommendation</button>${LIVE ? `<button data-live="${t}">↻ ask Lean</button>` : ''}${LIVE && open === 0 ? `<button data-savefile="${t}">💾 save to the file</button>` : ''}${th.msg ? `<span class="msg">${esc(th.msg)}</span>` : ''}</div>
       <pre data-code="${t}">${esc(th.header)}\n${esc(gen(th.root, th.col).join('\n'))}</pre></div>`;
   }).join('');
   ws.querySelectorAll('input.tex').forEach(updatePreview);
@@ -237,15 +238,42 @@ function useLib(i){
   n.chosen = n.suggs.length - 1;
   const t = focus.t; focus = null; render(); expand(t);
 }
-document.getElementById('export').onclick = () => {
+/* live: write into the file itself; the server lets Lean re-check before it writes */
+let STALE = false;                                    // the file changed under this page: reload first
+const diffHTML = d => d.split('\n').map(l => `<span class="${l.startsWith('+') && !l.startsWith('+++') ? 'add' : l.startsWith('-') && !l.startsWith('---') ? 'del' : ''}">${esc(l)}</span>`).join('\n');
+const post = async (url, body) => (await fetch(url, {method: 'POST', body: JSON.stringify(body)})).json();
+document.getElementById('export').onclick = async () => {
   const txt = LIB.map(x => `macro "${x.name}" : tactic => \`(tactic| (${x.lean}))`).join('\n');
-  document.getElementById('exportBox').innerHTML = `<textarea readonly>${esc(txt || '-- nothing saved yet')}</textarea>`;
+  const box = document.getElementById('exportBox');
+  box.innerHTML = `<textarea readonly>${esc(txt || '-- nothing saved yet')}</textarea>`;
+  if (!LIVE) { box.insertAdjacentHTML('beforeend', '<div class="lp">run editor/serve.py to write them into the file</div>'); return; }
+  if (!LIB.length || STALE) return;
+  box.insertAdjacentHTML('beforeend', '<div class="msg" id="wr">writing them into the file; Lean re-checks it…</div>');
+  try {
+    const r = await post('/macros', {macros: LIB.map(x => ({name: x.name, lean: x.lean}))});
+    document.getElementById('wr').outerHTML = r.written
+      ? `<div class="done">✓ written to ${esc(r.file)}: ${r.places} place${r.places === 1 ? ' now uses' : 's now use'} the tactic. Lean re-checked: statements unchanged, still block proofs (backup ${esc(r.backup)}).</div><pre class="diff">${diffHTML(r.diff)}</pre><button onclick="location.reload()">↻ reload</button>`
+      : `<div class="open">✗ not written: ${esc(r.why)}</div>`;
+    if (r.written) STALE = true;
+  } catch (e) { document.getElementById('wr').textContent = 'live server not reachable'; }
 };
+async function saveFile(t){
+  const th = DATA.theorems[t];
+  if (STALE) { th.msg = 'the file changed: reload the page first'; render(); return; }
+  th.msg = 'saving; Lean re-checks the file…'; render();
+  try {
+    const r = await post('/save', {t, proof: gen(th.root, th.col).join('\n')});
+    th.msg = r.written ? `✓ saved to ${r.file} (backup ${r.backup})` : `✗ not saved: ${r.why}`;
+    if (r.written) { STALE = true; render(); setTimeout(() => location.reload(), 1500); return; }
+  } catch (e) { th.msg = 'live server not reachable'; }
+  render();
+}
 
 /* ---------- live: put the Lean built so far in the file and ask Lean ---------- */
 async function expand(t){
   const th = DATA.theorems[t];
   if (!LIVE) { th.msg = 'not checked: open with editor/serve.py to let Lean check this'; render(); return; }
+  if (STALE) { th.msg = 'the file changed: reload the page first'; render(); return; }
   th.msg = 'asking Lean…'; render();
   const b = {lines: [], marks: []}; build(th.root, th.col, b);
   try {
@@ -309,6 +337,8 @@ ws.addEventListener('click', e => {
   if (sv) { saveBlock(nodeAt(+sv.dataset.t, sv.dataset.p)); render(); return; }
   const fd = e.target.closest('[data-fold]');
   if (fd) { const n = nodeAt(+fd.dataset.fold, fd.dataset.p); n.folded = !n.folded; render(); return; }
+  const sf = e.target.closest('[data-savefile]');
+  if (sf) { saveFile(+sf.dataset.savefile); return; }
   const lv = e.target.closest('[data-live]');
   if (lv) { expand(+lv.dataset.live); return; }
   const a = e.target.closest('[data-auto]');
@@ -366,6 +396,15 @@ if (hash === '#livetest' || hash === '#livetest2') (async () => {
   autoComplete(t);
   report(hash.slice(1), openGoals(n) === 0, DATA.theorems[t].msg || '');
   document.body.insertAdjacentHTML('beforeend', `<pre id="livecode">${esc(gen(n, DATA.theorems[t].col).join('\n'))}</pre>`);
+})();
+if (hash === '#writetest') (async () => {
+  // live: ☆ a run of blocks, then export: the server writes the tactic into the file after Lean re-checks it
+  localStorage.removeItem('beautiproof.lib'); LIB = [];
+  const t = DATA.theorems.findIndex(th => th.name === 'even_four');
+  autoComplete(t); saveBlock(DATA.theorems[t].root); render();
+  await document.getElementById('export').onclick();
+  const r = document.querySelector('#exportBox .done, #exportBox .open');
+  report('writetest', !!document.querySelector('#exportBox .done'), r ? r.textContent : 'no answer');
 })();
 if (hash === '#libtest') {
   localStorage.removeItem('beautiproof.lib'); LIB = [];
