@@ -7,7 +7,7 @@ td,th{padding:.35rem .6rem;border-bottom:1px solid #eee;text-align:left} th{font
 <h1>BeautiProof</h1><p class="sub">The kernel checks that a proof is correct. We check that a person can follow it.
 A beautiful proof is already its block proof: every decision is visible, and automation does only routine work.</p>
 <video src="demo.mp4" controls muted playsinline preload="metadata" style="width:100%;border:1px solid #e5e5e5;border-radius:8px"></video>
-<p class="sub">Demo (88 s): <code>--grade</code> → block report → live editor (Lean answers) → into the file · <a href="https://drive.google.com/file/d/1rlJyLidG8pqnBU2qQTTijpGPoU5OMmeG/view">watch online</a></p>
+<p class="sub">Demo (88 s): block report → <code>--grade</code> → live editor (Lean answers) → into the file · <a href="https://drive.google.com/file/d/1luJcIH0VxaCMWXP3rbVMeXyeQSW85_2D/view">watch online</a></p>
 <img src="pair.png" style="max-width:100%;border:1px solid #e5e5e5;border-radius:8px">
 <pre style="background:#f6f6f6;padding:.5rem .7rem;border-radius:6px;font-size:.82em;overflow-x:auto">$ beautiproof Pairs.lean --grade      # exit 1: something is hidden
 {&quot;theorem&quot;: &quot;even_add_messy&quot;, &quot;verdict&quot;: &quot;needs work&quot;, &quot;hiddenLeaps&quot;: [{&quot;line&quot;: 32, &quot;hiddenCases&quot;: [{&quot;uses&quot;: [&quot;Nat.add_right_comm&quot;, &quot;Even.ss&quot;], &quot;case&quot;: &quot;ss&quot;}]}]}</pre>

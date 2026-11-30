@@ -4,7 +4,7 @@ An entry in the CS520 (Fall 2026) Lean proof beauty analyzer contest. BeautiProo
 
 > The kernel checks that a proof is correct. We check that a person can follow it.
 
-**▶ [Watch the demo video (88 s) in your browser](https://drive.google.com/file/d/1rlJyLidG8pqnBU2qQTTijpGPoU5OMmeG/view)** ([mp4 in the repo](docs/demo/demo.mp4)) · [design document (PDF, Korean)](docs/design.pdf) · [demo pages](docs/demo/index.html) · [examples](examples)
+**▶ [Watch the demo video (88 s) in your browser](https://drive.google.com/file/d/1luJcIH0VxaCMWXP3rbVMeXyeQSW85_2D/view)** ([mp4 in the repo](docs/demo/demo.mp4)) · [design document (PDF, Korean)](docs/design.pdf) · [demo pages](docs/demo/index.html) · [examples](examples)
 
 <img src="docs/img/overview.png" width="100%" alt="BeautiProof at a glance: ask Lean at every step whether the reader's toolbox closes the goal; read each case's proof term; count the hidden decisions">
 

@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TMP = path.join(ROOT, 'tmp', 'video');
 const OUT = path.join(ROOT, 'docs', 'demo', 'demo.mp4');
+const LENGTH = 88;   // seconds: the docs quote it ("88 s"), so the end card absorbs the variance in Lean's waits
 const W = 1152, H = 720, DPR = 1.5, EPORT = 8812, DPORT = 9333, FPS = 15;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -77,8 +78,9 @@ const OVERLAY = `(() => {
   if (window.__bp) return;
   const st = document.createElement('style');
   st.textContent = '#__cap{position:fixed;left:0;right:0;bottom:0;z-index:2147483646;pointer-events:none;background:rgba(17,17,17,.9);color:#fff;'
-    + 'font:600 22px/1.4 "Noto Sans KR","Noto Sans CJK KR",system-ui,sans-serif;padding:12px 32px 11px;text-align:center}'
-    + '#__cap small{display:block;font:400 15px/1.35 system-ui,sans-serif;color:#d4d4d4;margin-top:1px}'
+    + 'font:600 22px/1.4 "Noto Sans KR","Noto Sans CJK KR",system-ui,sans-serif;padding:12px 32px 11px;text-align:center;word-break:keep-all;text-wrap:balance}'
+    + '#__cap small{display:block;font:400 15px/1.35 system-ui,sans-serif;color:#d4d4d4;margin-top:1px;text-wrap:balance}'
+    + 'body{padding-bottom:120px!important}aside .card{max-height:calc(100vh - 2rem - 112px)!important}'
     + '#__cur{position:fixed;z-index:2147483647;left:-60px;top:-60px;pointer-events:none}'
     + '#__ring{position:fixed;z-index:2147483645;width:36px;height:36px;border-radius:50%;border:3px solid #ea580c;background:rgba(234,88,12,.15);'
     + 'left:-90px;top:-90px;pointer-events:none}';
@@ -88,8 +90,7 @@ const OVERLAY = `(() => {
   const cur = add('__cur', '<svg width="24" height="24" viewBox="0 0 24 24"><path d="M3 2 L3 19 L7.6 14.6 L10.8 21.6 L13.8 20.3 L10.6 13.4 L17 13.4 Z" fill="#111" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>');
   cap.style.display = 'none';
   window.__bp = {
-    cap(ko, en, top) { cap.innerHTML = ko + (en ? '<small>' + en + '</small>' : ''); cap.style.display = ko ? 'block' : 'none';
-      cap.style.top = top ? '0' : 'auto'; cap.style.bottom = top ? 'auto' : '0'; },
+    cap(ko, en) { cap.innerHTML = ko.replaceAll('\\n', '<br>') + (en ? '<small>' + en + '</small>' : ''); cap.style.display = ko ? 'block' : 'none'; },
     at(x, y) { cur.style.left = x + 'px'; cur.style.top = y + 'px'; },
     ring(x, y) { ring.style.left = (x - 18) + 'px'; ring.style.top = (y - 18) + 'px'; },
   };
@@ -113,7 +114,17 @@ async function go(url) {
   await js(OVERLAY);
   await js(`__bp.at(${cx}, ${cy})`);
 }
-const cap = (ko, en, top = false) => js(`__bp.cap(${JSON.stringify(ko)}, ${JSON.stringify(en)}, ${top})`);
+const cap = (ko, en) => js(`__bp.cap(${JSON.stringify(ko)}, ${JSON.stringify(en)})`);   // captions always sit at the bottom
+async function scrollEl(sel, to, sec = 0.5) {   // scroll a panel, filmed frame by frame
+  const s = JSON.stringify(sel);
+  const [from, max] = await js(`(() => { const e = document.querySelector(${s}); return [e.scrollTop, e.scrollHeight - e.clientHeight]; })()`);
+  const end = Math.min(to, max), n = Math.max(4, Math.round(sec * FPS));
+  for (let i = 1; i <= n; i++) {
+    const k = i / n, e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+    await js(`document.querySelector(${s}).scrollTop = ${from + (end - from) * e}`);
+    await shot(1 / FPS);
+  }
+}
 async function box(sel) {
   return js(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null;
     const r = e.getBoundingClientRect(); return [r.left + Math.min(r.width / 2, 70), r.top + Math.min(r.height / 2, 18)]; })()`);
@@ -293,15 +304,14 @@ for (let i = 0; i < 4; i++) {
   await click('#pal .blk:first-child', 350);
 }
 await moveTo(...(await box(`#ws > .card:nth-child(${te + 1}) .status`)));
-await hold(3.0);
+await hold(2.4);
 
 // ---------- scene 4: into the file — save the proof, save the tactic, export ----------
-async function filmUntil(done, step = 0.5, ms = 120000, speed = 2, low = false) {   // a wait for Lean, shown at 2× and labelled so
+async function filmUntil(done, step = 0.5, ms = 120000, speed = 2) {   // a wait for Lean, shown at 2× and labelled so
   await js(`(() => { let b = document.getElementById('__ff'); if (!b) { b = document.createElement('div'); b.id = '__ff';
     Object.assign(b.style, {position: 'fixed', right: '14px', top: '14px', zIndex: 2147483647, background: '#111', color: '#fff',
       font: '600 15px/1.2 system-ui, sans-serif', padding: '6px 10px', borderRadius: '6px'}); document.body.appendChild(b); }
-    b.textContent = '⏩ ${speed}× · Lean re-checks the file'; b.style.display = 'block';
-    b.style.top = ${low} ? 'auto' : '14px'; b.style.bottom = ${low} ? '14px' : 'auto'; })()`);
+    b.textContent = '⏩ ${speed}× · Lean re-checks the file'; b.style.display = 'block'; })()`);
   try {
     for (const t0 = Date.now(); Date.now() - t0 < ms; ) {
       const t1 = Date.now();
@@ -331,16 +341,20 @@ await click(`[data-savefile="${te}"]`, 300);
 const save2 = await filmUntil(async () => (await js(msgOf(te))).startsWith('✓'));
 console.log(`saved again in ${save2.toFixed(1)} s`);
 await hold(1.4);
-await cap('이제 내보내면 전술을 파일에 매크로로 쓰고, 같은 단계가 이어진 곳을 모두 바꾼다. 파일에 미리 있던 even_six도 같은 단계를 쓴다',
-  'Export writes the tactic into the file as a macro and replaces every run of its steps; even_six, already in the file, uses the same steps', true);
-await hold(2.6);
+// a caption that needs two lines is broken by hand where the sense breaks, into two lines of about the same length
+await cap('내보내기: 전술을 파일에 매크로로 쓰고, 같은 단계가 이어진 곳을 모두 바꾼다\n파일에 미리 있던 even_six도 같은 단계를 써서 함께 바뀐다',
+  'Export writes the tactic into the file as a macro and replaces every run of its steps; even_six, already in the file, uses the same steps');
+await hold(3.0);
 await click('#export', 300);
-const exportSecs = await filmUntil(async () => js(`!!document.querySelector('#exportBox .done, #exportBox .open')`), 0.5, 120000, 2, true);
+const exportSecs = await filmUntil(async () => js(`!!document.querySelector('#exportBox .done, #exportBox .open')`));
 console.log(`exported in ${exportSecs.toFixed(1)} s`);
 await cap('Lean이 다시 검사했다: 명제는 그대로, 증명은 여전히 블록 증명. 바꿀 때마다 시각을 붙인 백업이 남는다',
-  'Lean re-checked the file: statements unchanged, no block proof lost; every write keeps a timestamped backup', true);
+  'Lean re-checked the file: statements unchanged, no block proof lost; every write keeps a timestamped backup');
+await scrollEl('aside .card', 1e6);              // the result and its diff, above the caption
 await moveTo(...(await box('#exportBox pre.diff')));
-await hold(6.0);
+await hold(2.4);
+await scrollEl('#exportBox pre.diff', 1e6);      // the diff's last hunk: even_six
+await hold(2.4);
 
 // ---------- end card ----------
 await go(page('end.html', `<div class="c"><h1>BeautiProof</h1>
@@ -351,7 +365,7 @@ await go(page('end.html', `<div class="c"><h1>BeautiProof</h1>
    p{font-size:21px;margin:0 0 16px}code{background:#2a2a2a;border-radius:5px;padding:2px 8px;font-size:18px}.s{font-size:24px;margin:26px 0;line-height:1.5}.e{font-size:17px;color:#cfcfcf}
    small{font-size:17px;color:#aaa}`));
 await js(`__bp.at(-99, -99)`);
-await hold(4.0);
+await hold(Math.max(3.0, LENGTH - frames.reduce((t, [, d]) => t + d, 0)));
 
 // ---------- encode ----------
 stop();
