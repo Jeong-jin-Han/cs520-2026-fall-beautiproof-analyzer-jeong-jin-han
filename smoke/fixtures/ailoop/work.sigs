@@ -1,0 +1,17 @@
+thm	ai_le_antisymm	∀ (a b : Nat), a ≤ b → b ≤ a → a = b	#1339787840	axioms=[]
+def	revAcc	List Nat → List Nat → List Nat	#1661762796	value#5827208088715595877
+thm	ai_even_double	∀ (n : Nat), Even (2 * n)	#1685055114	axioms=[]
+thm	ai_revAcc_eq	∀ (xs acc : List Nat), revAcc xs acc = xs.reverse ++ acc	#2997369614	axioms=[]
+thm	ai_sum3	∀ (xs ys zs : List Nat), sum (xs ++ ys ++ zs) = sum xs + sum ys + sum zs	#1171587201	axioms=[]
+thm	ai_or_shift	∀ (n : Nat), Even n ∨ Even (n + 1) → Even (n + 2) ∨ Even (n + 3)	#2494216116	axioms=[]
+thm	ai_even_four	Even 4	#1152902611	axioms=[]
+thm	ai_not_even_one	¬Even 1	#3553493565	axioms=[]
+thm	ai_sum_append	∀ (xs ys : List Nat), sum (xs ++ ys) = sum xs + sum ys	#2570145235	axioms=[]
+thm	ai_sum_replicate	∀ (n k : Nat), sum (List.replicate n k) = n * k	#381711187	axioms=[]
+def	sum	List Nat → Nat	#434822048	value#9652245771734301943
+thm	ai_even_or_odd	∀ (n : Nat), Even n ∨ Even (n + 1)	#1815563641	axioms=[]
+ind	Even	Nat → Prop	#1379455552
+ctor	Even.zero	Even 0	#2227038848
+ctor	Even.ss	∀ {n : Nat}, Even n → Even (n + 2)	#815643262
+thm	ai_sum_reverse	∀ (xs : List Nat), sum xs.reverse = sum xs	#2321035722	axioms=[]
+thm	ai_even_add	∀ {m n : Nat}, Even m → Even n → Even (m + n)	#3271554529	axioms=[]

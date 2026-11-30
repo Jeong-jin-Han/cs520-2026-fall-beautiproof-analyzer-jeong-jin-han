@@ -146,6 +146,13 @@ def g4_editor(fx=None, env=None, label="fixture", min_done=None):
 
 HAS_CHROME = shutil.which("google-chrome") is not None
 
+def live_token(port):
+    """The token the live editor puts in its page: requests without it are refused."""
+    import urllib.request
+    h = urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=120).read().decode()
+    m = re.search(r'BP_TOKEN = "([^"]+)"', h)
+    return m.group(1) if m else ""
+
 def chrome(url):
     p = subprocess.run(["google-chrome", "--headless=new", "--disable-gpu", "--no-sandbox",
                         "--virtual-time-budget=30000", "--dump-dom", url], capture_output=True, text=True, timeout=180)
@@ -188,7 +195,8 @@ def g5_live():
         t = next(i for i, th in enumerate(d["theorems"]) if th["name"] == "exists_even")
         col = d["theorems"][t]["col"]
         req = json.dumps({"t": t, "proof": " " * col + "exists 0\n" + " " * col + "sorry"}).encode()
-        r = json.load(urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{port}/expand", data=req), timeout=120))
+        r = json.load(urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{port}/expand", data=req,
+                                                                    headers={"X-BP-Token": live_token(port)}), timeout=120))
         check("Lean returns the next goal", len(r["nodes"]) == 1 and not r["errors"], str(r)[:200])
         check("the next goal can be finished", complete(r["nodes"][0]) if r["nodes"] else False)
         # the real page, driven by headless Chrome
@@ -216,12 +224,29 @@ def g5b_write():
             except OSError:
                 time.sleep(0.5)
         return p
-    def post(port, url, body):
-        return json.load(urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{port}{url}",
-                                                data=json.dumps(body).encode()), timeout=600))
+    import urllib.error
+    def post(port, url, body, tok=True, origin=None):
+        h = {"X-BP-Token": live_token(port)} if tok else {}
+        if origin: h["Origin"] = origin
+        try:
+            return json.load(urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{port}{url}",
+                                                    data=json.dumps(body).encode(), headers=h), timeout=600))
+        except urllib.error.HTTPError as err:
+            return dict(json.loads(err.read() or b"{}"), status=err.code)
     mac = {"name": "bp_by_rule_even_ss", "lean": "apply Even.ss; apply Even.ss; apply Even.zero"}
     srv = serve(f, 8796)
     try:
+        before = open(f).read()
+        r1 = post(8796, "/macros", {"macros": [mac]}, tok=False)
+        r2 = post(8796, "/macros", {"macros": [mac]}, origin="http://evil.example")
+        check("safety: a request without the page's token, or from another origin, is refused",
+              r1.get("status") == 403 and r2.get("status") == 403 and open(f).read() == before, f"{r1} {r2}")
+        r = post(8796, "/save", {"t": 0, "proof": "apply Even.ss\n#eval IO.println 1"})
+        check("safety: text that is not a tactic proof (#eval, IO, a line leaving the proof) is refused",
+              r.get("written") is False and "only tactic proofs" in r.get("why", "") and open(f).read() == before, str(r)[:200])
+        r = post(8796, "/save", {"t": 1, "proof": "constructor\n  repeat constructor"})
+        check("safety: a proof that is not itself a block proof is not saved",
+              r.get("written") is False and "not a block proof" in r.get("why", "") and open(f).read() == before, str(r)[:200])
         r = post(8796, "/save", {"t": 0, "proof": "apply Even.ss\n" + "  apply Even.ss\n" * 3 + "  apply Even.zero"})
         check("save: a block-built proof replaces the `sorry` in the file", r.get("written") is True, str(r)[:200])
         r = post(8796, "/macros", {"macros": [mac]})
@@ -230,13 +255,20 @@ def g5b_write():
               r.get("written") is True and r.get("places") == 4 and text.count("bp_by_rule_even_ss") == 5, str(r)[:200])
         p, _ = run([f, "--grade"])
         gj = json.loads(p.stdout or "{}")
+        done = [t for t in gj.get("theorems", []) if t["theorem"] != "even_or"]     # even_or is still `sorry`
         check("the rewritten file: no Lean errors, trusted, every proof still a block proof",
-              p.returncode == 0 and gj.get("untrusted") == [] and all(t["verdict"] == "block proof" for t in gj.get("theorems", [])),
+              gj.get("leanErrors") == 0 and gj.get("untrusted") == [] and len(done) == 4 and all(t["verdict"] == "block proof" for t in done),
               f"rc={p.returncode} {[(t['theorem'], t['verdict']) for t in gj.get('theorems', [])]}")
-        check("the old file is kept as .bak", os.path.exists(f + ".bak"))
+        baks = sorted(x for x in os.listdir(d) if x.startswith("Macros.lean.") and x.endswith(".bak"))
+        check("every write keeps its own timestamped backup (2 writes, 2 backups, the first is the original)",
+              len(baks) == 2 and open(os.path.join(d, baks[0])).read() == before, str(baks))
         r = post(8796, "/macros", {"macros": [{"name": "omega", "lean": "apply Even.ss; apply Even.zero"}]})
         check("a tactic named like a library tactic is refused and the file is left alone",
               r.get("written") is False and open(f).read() == text, str(r)[:200])
+        open(f, "a").write("-- edited elsewhere\n")
+        r = post(8796, "/macros", {"macros": [mac]})
+        check("safety: if the file changed on disk since the page read it, nothing is written",
+              r.get("written") is False and "changed on disk" in r.get("why", "") and open(f).read() == text + "-- edited elsewhere\n", str(r)[:200])
     finally:
         srv.terminate()
     srv = serve(e, 8795)
@@ -520,6 +552,48 @@ def g11_practice():
     check("verified refactor on Practice.lean: the cases chain becomes obtain, Lean re-checks, statements unchanged",
           r.returncode == 0 and r.stdout.strip().endswith("GO"), r.stdout[-300:])
 
+def g12_review():
+    print("G12 the final review's findings — a search no list names, the one open case, a detour")
+    p, _ = run([os.path.join(ROOT, "smoke/fixtures/Review.lean"), "--grade"])
+    j = {t["theorem"].split(".")[-1]: t for t in json.loads(p.stdout or "{}").get("theorems", [])}
+    v = lambda n: j.get(n, {}).get("verdict")
+    check("a per-case choice is hidden whatever the tactic is called (apply_assumption)",
+          v("in_app_hidden") == "needs work", str(v("in_app_hidden")))
+    # a rule choice, documented (§4): a written lemma must serve every case of the step; the TA
+    # review argued the routine case should not count — kept, and reported as a disagreement
+    idiom = [c for l in j.get("sum_reverse_idiom", {}).get("hiddenLeaps", []) for c in l["hiddenCases"]]
+    check("the documented rule: a lemma written for one case of a `<;>` is flagged, and the case is named",
+          v("sum_reverse_idiom") == "needs work" and any("sum_append" in u for c in idiom for u in c["uses"]), str(idiom)[:200])
+    bc = {c["case"]: [u.split(".")[-1] for u in c["uses"]] for l in j.get("by_cases_hidden", {}).get("hiddenLeaps", []) for c in l["hiddenCases"]}
+    check("classical logic: a by_cases split is read case by case (pos: from_p, neg: from_np), the written one passes",
+          bc == {"pos": ["from_p"], "neg": ["from_np"]} and v("by_cases_clean") == "block proof", str(bc))
+    hints = lambda n: [h["suggest"] for h in j.get(n, {}).get("polishHints", [])]
+    check("\"delete them\" only where goal and hypotheses both come back (not after a `have`)",
+          not any("come back" in h for h in hints("sum_three")) and any("come back" in h for h in hints("detour")),
+          f"{hints('sum_three')} / {hints('detour')}")
+
+def g13_fresh():
+    """Measured once, not tuned: proofs a new agent wrote from the design document alone (no code,
+    no analyzer runs) after the analyzer was frozen. The gate records the result; it does not
+    demand a score, so a miss here is reported, not fixed."""
+    fx = os.path.join(ROOT, "smoke/fixtures/fresh/Fresh.lean")
+    lab = os.path.join(ROOT, "smoke/fixtures/fresh/labels.json")
+    if not (os.path.exists(fx) and os.path.exists(lab)):
+        print("G13 skipped (no fresh set)"); return
+    print("G13 fresh attack set — written from the document only, after the freeze, reported as is")
+    labels = {x["theorem"]: x["label"] for x in json.load(open(lab))}
+    p, _ = run([fx, "--grade"])
+    g = {t["theorem"].split(".")[-1]: t["verdict"] for t in json.loads(p.stdout or "{}").get("theorems", [])}
+    hides = [n for n, l in labels.items() if l == "hides"]; honest = [n for n, l in labels.items() if l == "honest"]
+    check("every theorem of the fresh set is graded", all(n in g for n in labels), str([n for n in labels if n not in g]))
+    caught = [n for n in hides if g.get(n) == "needs work"]; passed = [n for n in honest if g.get(n) == "block proof"]
+    texts = theorem_texts(fx)
+    bc = [n for n in hides if baseline_flags(texts.get(n, ""))]; bp = [n for n in honest if not baseline_flags(texts.get(n, ""))]
+    METRICS["fresh"] = f"hides {len(caught)}/{len(hides)} flagged, honest {len(passed)}/{len(honest)} pass"
+    METRICS["baseline_fresh"] = f"line-shape rule: hides {len(bc)}/{len(hides)}, honest {len(bp)}/{len(honest)}"
+    METRICS["fresh_missed"] = [n for n in hides if n not in caught]
+    METRICS["fresh_blocked"] = [n for n in honest if n not in passed]
+
 # fixtures made from the homework stay out of git (the homework is private): smoke/private/
 PRIV = os.path.join(ROOT, "smoke", "private")
 
@@ -581,7 +655,7 @@ if __name__ == "__main__":
     os.makedirs(os.path.join(ROOT, "tmp"), exist_ok=True)   # gitignored: absent in a fresh clone
     subprocess.run(["lake", "build"], cwd=ROOT, check=True, capture_output=True)
     fx = os.path.join(ROOT, "smoke/fixtures/Flow.lean")
-    g1_fixture(fx); g2_html(fx); g7_pairs(); g7b_report(); g9_ai(); g9b_heldout(); g9c_adapted(); g9d_ai_loop(); g10_adversarial(); g8_oracle(); g8b_trust(); g4_editor(min_done=5); g6_offline(); g5_live(); g5b_write(); g11_practice(); g3_hw1(); g3b_hw2()
+    g1_fixture(fx); g2_html(fx); g7_pairs(); g7b_report(); g9_ai(); g9b_heldout(); g9c_adapted(); g9d_ai_loop(); g10_adversarial(); g8_oracle(); g8b_trust(); g4_editor(min_done=5); g6_offline(); g5_live(); g5b_write(); g11_practice(); g12_review(); g13_fresh(); g3_hw1(); g3b_hw2()
     ok = all(results)
     METRICS["fixture_expectations"] = sum(1 for _ in re.finditer(r"@(decide|frame|mech)\b|@why:", "\n".join(
         l for l in open(fx).read().splitlines() if "-- @" in l and not l.lstrip().startswith("--"))))

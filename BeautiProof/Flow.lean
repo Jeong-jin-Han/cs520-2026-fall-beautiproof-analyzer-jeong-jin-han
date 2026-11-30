@@ -693,18 +693,27 @@ def analyze (r : FileResult) : IO (Array Step) := do
       let searching := alternatives || userBody ||
         ["try", "repeat", "repeat'", "iterate", "all_goals", "any_goals", "constructor"].any bodyAtoms.contains ||
         (automationWords ++ strongWords).contains ((bodyWords.head?).getD "")
+      let opens ← if silentSimp then pure none
+        else if chained then openBranches ci ti.mctxBefore g (chainHead ti.stx) localDefs
+        else if multi then
+          some <$> openAmong ci ti.mctxBefore (ti.goalsBefore.filter (!ti.goalsAfter.contains ·)) localDefs
+        else pure none
+      -- only the cases the toolbox cannot close need a reader: the routine ones are left out
+      let openCases : List (String × List String) := match opens with
+        | some os => (branches : List (String × List String)).filter fun b => os.contains b.1
+        | none => branches
       -- the lemmas written in the step: when every case's proof uses all of them, the choice
       -- is the same visible one in every case (`constructor <;> simp [sum_append]`)
       let writtenThms := (thms.filter fun c => mentioned c && !plumbing.contains c && !isEqnLemma c).map shortOf
       let caseUses : List (List String) := (branches : List (String × List String)).map (·.2)
       let namedAlike := !writtenThms.isEmpty && !caseUses.isEmpty &&
         caseUses.all (fun us => writtenThms.all us.contains) && hiddenThms.isEmpty && !strongWords.contains ((bodyWords.head?).getD "")
-      let uniform := (!searching && hiddenThms.isEmpty) || namedAlike
-      let opens ← if silentSimp then pure none
-        else if chained then openBranches ci ti.mctxBefore g (chainHead ti.stx) localDefs
-        else if multi then
-          some <$> openAmong ci ti.mctxBefore (ti.goalsBefore.filter (!ti.goalsAfter.contains ·)) localDefs
-        else pure none
+      -- whatever the tactic is called: when the cases the toolbox cannot close use different
+      -- things, the step chose per case (`induction h <;> apply_assumption` with the constructors at hand)
+      let sorted (us : List String) : List String := (us.toArray.qsort (· < ·)).toList
+      let openUses := openCases.map (·.2)
+      let usesDiffer := openUses.length ≥ 2 && openUses.any (!·.isEmpty) && (openUses.map sorted).eraseDups.length ≥ 2
+      let uniform := ((!searching && hiddenThms.isEmpty) || namedAlike) && !usesDiffer
       -- when nothing meaningful is left to name, name the case analysis the step did
       let all : List String := if allShown.isEmpty then (recs.map shortOf).eraseDups else (allShown.map shortOf).eraseDups
       let forcedOnly (us : List String) : Bool :=
@@ -763,7 +772,12 @@ def analyze (r : FileResult) : IO (Array Step) := do
         mentioned c && !plumbing.contains c && !isEqnLemma c
       let namedAlike := !written'.isEmpty && !strong &&
         runs.all fun r => written'.all r.2.2.1.contains
-      if searching && !namedAlike then
+      let openRuns := runs.filter fun r => !r.2.1      -- the routine runs need no reader
+      let shownOf (r : String × Bool × List Name × Bool × Bool × List String) : List String :=
+        (r.2.2.2.2.2.toArray.qsort (· < ·)).toList
+      let usesDiffer := openRuns.length ≥ 2 && openRuns.any (fun r => !r.2.2.2.2.2.isEmpty) &&
+        (openRuns.map shownOf).eraseDups.length ≥ 2
+      if (searching && !namedAlike) || usesDiffer then
         hidden := (runs.filter fun (_, routine, _, forced, closedHere, _) =>
             !routine && (strong || (!forced && (closedHere || alternatives)))).map fun (tag, _, _, _, _, shown) => (tag, shown)
     if w0 == "constructor" && !mech && hidden.isEmpty then

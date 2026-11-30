@@ -9,13 +9,15 @@ This server puts that Lean in place of the theorem's `sorry`, runs
 `beautiproof --editor` on the result, and returns the new open goals in order.
 
 Two requests change the file itself, and only after Lean re-checks the result
-(no errors, every statement and definition unchanged, no block proof lost; the old
-file is kept as File.lean.bak):
+(no errors, every statement and definition unchanged, no block proof lost, a saved proof
+itself a block proof; each old version is kept as File.lean.<time>.bak). The server only
+answers its own page (a token in the page, the Origin checked), refuses text that is not a
+tactic proof, and refuses to write when the file changed on disk since it was read:
   /save    a proof built from blocks replaces the theorem's `sorry`
   /macros  saved tactics ("My tactics") are written as macros, and every run of
            their steps in the file is replaced by the tactic's name
 """
-import difflib, json, os, re, shutil, subprocess, sys, tempfile
+import difflib, json, os, re, secrets, shutil, subprocess, sys, tempfile, time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -43,7 +45,21 @@ def lean_run(path, project, flag):
     return subprocess.run([exe, os.path.abspath(path), flag], cwd=cwd, env=env,
                           capture_output=True, text=True, timeout=900)
 
-def checked(old_text, new_text, name, project, new_syntax=()):
+# what a proof sent from the page may not contain: commands, metaprogramming, IO
+FORBIDDEN = re.compile(r"#[a-z]|\b(run_tac|run_cmd|run_elab|run_meta|elab|elab_rules|macro|macro_rules|syntax|"
+                       r"initialize|unsafe|implemented_by|extern|import|open|set_option|attribute|IO|System)\b")
+MACRO_NAME = re.compile(r"^bp_[a-z0-9_]{1,40}$")
+
+def not_a_proof(text, col):
+    """Why `text` cannot stand in for a `sorry` at column `col` (None if it can)."""
+    if FORBIDDEN.search(text):
+        return "only tactic proofs can be sent: found " + FORBIDDEN.search(text).group(0)
+    for l in text.split("\n")[1:]:
+        if l.strip() and len(l) - len(l.lstrip()) < col:
+            return "a line leaves the proof (indentation below the proof's column)"
+    return None
+
+def checked(old_text, new_text, name, project, new_syntax=(), saved=None):
     """Lean's verdict on a rewrite: None if it may be written, else why not."""
     d = tempfile.mkdtemp(prefix="bp-write-")
     a, b = os.path.join(d, "old_" + name), os.path.join(d, name)
@@ -79,6 +95,10 @@ def checked(old_text, new_text, name, project, new_syntax=()):
     lost = [n for n, v in va.items() if v == "block proof" and vb.get(n) != "block proof"]
     if lost:
         return "no longer a block proof: " + ", ".join(lost)
+    if saved is not None:
+        mine = [v for n, v in vb.items() if n == saved or n.endswith("." + saved)]
+        if mine != ["block proof"]:
+            return f"the saved proof of {saved} is not a block proof (--grade: {', '.join(mine) or 'not graded'})"
     return None
 
 STEP = re.compile(r"^(\s*(?:[·.]\s+)?)(\S.*?)\s*$")
@@ -150,22 +170,32 @@ def main():
     page, data, errors = run_editor(src, project)
     if errors:
         print("\n".join(errors), file=sys.stderr)
-    state = {"page": page, "data": data, "original": open(src).read().splitlines()}
+    token = secrets.token_urlsafe(18)      # only the page this server sends knows it
+    own = {f"http://127.0.0.1:{port}", f"http://localhost:{port}"}
+    def page_of(p):
+        return p.replace("</head>", f"<script>window.BP_TOKEN = {json.dumps(token)};</script></head>", 1)
+    disk = open(src).read()
+    state = {"page": page_of(page), "data": data, "disk": disk, "original": disk.splitlines()}
     live_dir = os.path.join(ROOT, "tmp", "live")
     os.makedirs(live_dir, exist_ok=True)
 
     def write(new_text, why_not):
-        """Keep the old file as .bak, write the new one, and reload what the page is built from."""
+        """Keep the old version as File.lean.<time>.bak, write the new one, reload the page's data."""
         if why_not:
             return {"written": False, "why": why_not}
-        old = "\n".join(state["original"]) + "\n"
-        shutil.copyfile(src, src + ".bak")
+        if open(src).read() != state["disk"]:
+            return {"written": False, "why": "the file changed on disk since this page read it: reload the page"}
+        bak = src + time.strftime(".%Y%m%d-%H%M%S")
+        k = 1
+        while os.path.exists(bak + ".bak"):
+            k += 1; bak = src + time.strftime(".%Y%m%d-%H%M%S") + f"-{k}"
+        shutil.copyfile(src, bak + ".bak")
         open(src, "w").write(new_text)
-        diff = "".join(difflib.unified_diff(old.splitlines(True), new_text.splitlines(True),
-                                            os.path.basename(src) + ".bak", os.path.basename(src)))
-        state["page"], state["data"], _ = run_editor(src, project)
-        state["original"] = new_text.splitlines()
-        return {"written": True, "file": os.path.basename(src), "backup": os.path.basename(src) + ".bak", "diff": diff}
+        diff = "".join(difflib.unified_diff(state["disk"].splitlines(True), new_text.splitlines(True),
+                                            os.path.basename(bak) + ".bak", os.path.basename(src)))
+        p, state["data"], _ = run_editor(src, project)
+        state["page"], state["disk"], state["original"] = page_of(p), new_text, new_text.splitlines()
+        return {"written": True, "file": os.path.basename(src), "backup": os.path.basename(bak) + ".bak", "diff": diff}
 
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a): pass
@@ -181,25 +211,45 @@ def main():
         def do_GET(self):
             self.send(200, state["page"], "text/html; charset=utf-8")
 
+        def refuse(self, code, why):
+            return self.send(code, json.dumps({"written": False, "why": why, "errors": [why], "nodes": []}), "application/json")
+
         def do_POST(self):
             if self.path not in ("/expand", "/save", "/macros"):
                 return self.send(404, "{}", "application/json")
-            req = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-            old_text = "\n".join(state["original"]) + "\n"
+            origin = self.headers.get("Origin")
+            if self.headers.get("X-BP-Token") != token or (origin and origin not in own):
+                return self.refuse(403, "this server answers only the page it served")
+            try:
+                req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+            except Exception:
+                return self.refuse(400, "not JSON")
+            old_text = state["disk"]
             if self.path == "/macros":
-                new_text, places = apply_macros(old_text, req["macros"])
+                ms = req.get("macros")
+                if not isinstance(ms, list) or not ms or any(not isinstance(m, dict) or not MACRO_NAME.match(str(m.get("name", "")))
+                                                            or not isinstance(m.get("lean"), str) or "\n" in m["lean"]
+                                                            or FORBIDDEN.search(m["lean"]) for m in ms):
+                    return self.refuse(400, "a saved tactic must be named bp_… and be one line of tactics")
+                new_text, places = apply_macros(old_text, ms)
                 kinds = ["tactic" + m["name"][:1].upper() + m["name"][1:] for m in req["macros"]]
                 r = write(new_text, checked(old_text, new_text, os.path.basename(src), project, kinds))
                 r["places"] = places
                 return self.send(200, json.dumps(r), "application/json")
-            th = state["data"]["theorems"][req["t"]]
-            body = req["proof"].split("\n")
+            t, proof = req.get("t"), req.get("proof")
+            if not isinstance(t, int) or not 0 <= t < len(state["data"]["theorems"]) or not isinstance(proof, str):
+                return self.refuse(400, "no such goal")
+            th = state["data"]["theorems"][t]
+            why = not_a_proof(proof, th["col"])
+            if why:
+                return self.refuse(400, why)
+            body = proof.split("\n")
             lines = list(state["original"])
             l = lines[th["line"] - 1]
             lines[th["line"] - 1 : th["line"]] = [l[: th["col"]] + body[0].lstrip()] + body[1:]
             if self.path == "/save":
                 new_text = "\n".join(lines) + "\n"
-                r = write(new_text, checked(old_text, new_text, os.path.basename(src), project))
+                r = write(new_text, checked(old_text, new_text, os.path.basename(src), project, saved=th["name"]))
                 return self.send(200, json.dumps(r), "application/json")
             path = os.path.join(live_dir, os.path.basename(src))
             open(path, "w").write("\n".join(lines) + "\n")

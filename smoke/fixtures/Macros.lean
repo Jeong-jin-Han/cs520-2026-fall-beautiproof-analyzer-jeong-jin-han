@@ -25,3 +25,7 @@ theorem even_two_four : Even 2 ∧ Even 4 := by
 
 theorem even_eight : Even 8 := by
   sorry
+
+-- a goal whose quick proof hides a choice: `constructor` picks Or.inl (saving it must be refused)
+theorem even_or : Even 4 ∨ Even 5 := by
+  sorry

@@ -337,7 +337,8 @@ def polishHints (steps : Array Step) : List (Nat × String) := Id.run do
     for _ in [0:20] do
       match cur.goalsAfter with
       | [g'] =>
-        if g' == st.goalBefore && cur.line > st.line then
+        -- the same goal *and* the same hypotheses: a `have` that only adds a fact is no detour
+        if g' == st.goalBefore && cur.hypsAfter == st.hypsBefore && cur.line > st.line then
           out := out ++ [(st.line, s!"-- lines {st.line}–{cur.line} come back to the goal they start from: delete them")]
           covered := covered ++ (List.range (cur.line - st.line + 1)).map (· + st.line)
           break
