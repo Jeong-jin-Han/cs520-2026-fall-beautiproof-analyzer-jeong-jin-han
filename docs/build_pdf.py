@@ -8,18 +8,19 @@ body{font:10pt/1.46 'Noto Sans KR','Noto Sans CJK KR',system-ui,sans-serif;color
 p,li,td,th,figcaption{text-wrap:pretty}
 h1{font-size:15pt;margin:0 0 .2rem;word-break:keep-all;text-wrap:balance} h2{font-size:11.5pt;margin:.8rem 0 .25rem;break-after:avoid}
 h1+p{color:#555;font-size:9pt;word-break:keep-all}
-p{margin:.35rem 0;text-align:left} code{font-size:8.6pt;background:#f3f3f3;padding:0 .2em;border-radius:3px}
+p{margin:.35rem 0;text-align:justify;text-justify:inter-character} code{font-size:8.6pt;background:#f3f3f3;padding:0 .2em;border-radius:3px;text-justify:none}
 pre{background:#f6f6f6;padding:.5rem .7rem;font-size:8pt;border-radius:4px}
 table{border-collapse:collapse;font-size:8.3pt;margin:.4rem 0;width:100%}
 td,th{border-bottom:1px solid #ddd;padding:.18rem .35rem;text-align:left;vertical-align:top} th{background:#f5f5f5}
-figure{margin:.6rem 0;text-align:center} figcaption{font-size:8.6pt;color:#555;margin-top:.25rem;text-wrap:balance}
+figure{margin:.6rem 0;text-align:center} figcaption{font-size:8.6pt;color:#555;margin-top:.25rem;text-wrap:balance} figcaption.long{text-align:justify;text-justify:inter-character;text-wrap:pretty}
 img{display:block;width:100%;margin:0 auto;border:1px solid #ddd;border-radius:4px}
 """
 # figures: a numbered caption from the alt text
 n = 0
 def figure(m):
     global n; n += 1
-    return f'<figure><img alt="{m[1]}" src="{m[2]}"><figcaption>그림 {n}. {m[1]}</figcaption></figure>'
+    long = " class='long'" if len(m[1]) > 80 else ""   # a caption of several lines is justified like the body
+    return f'<figure><img alt="{m[1]}" src="{m[2]}"><figcaption{long}>그림 {n}. {m[1]}</figcaption></figure>'
 body = re.sub(r'<p><img alt="([^"]*)" src="([^"]*)" ?/?></p>', figure, body)
 # the reference list: smaller and tighter than body text; the appendix starts on a new page
 if "<h2>참고문헌</h2>" in body:
