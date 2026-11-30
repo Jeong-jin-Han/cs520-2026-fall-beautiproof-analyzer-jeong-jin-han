@@ -421,12 +421,12 @@ def g8b_trust():
         p, _ = run([f, "--grade"]); return p.returncode, json.loads(p.stdout or "{}").get("untrusted", [])
     rc, why = grade(KERNEL_OFF + src.replace("theorem lit : (1 : Nat) + 1 = 2 := by\n  rfl",
         "set_option debug.«skipKernelTC» true in\ntheorem lit : (1 : Nat) + 1 = 2 := by\n" + RUN_TAC), "K.lean")
-    check("a false proof with kernel checking off: the kernel replay rejects it", rc == 1 and any("kernel rejects" in w for w in why), str(why)[:120])
+    check("a false proof with kernel checking off: the kernel replay rejects it (exit 3)", rc == 3 and any("kernel rejects" in w for w in why), str(why)[:120])
     rc, why = grade(src.replace("theorem two_pos", REDEFINE + "\ntheorem two_pos"), "M.lean")
-    check("`decide` redefined by an attribute is reported", rc == 1 and any("Tactic.decide" in w for w in why), str(why)[:120])
+    check("`decide` redefined by an attribute is reported (exit 3)", rc == 3 and any("Tactic.decide" in w for w in why), str(why)[:120])
     rc, why = grade(src.replace("theorem two_pos", 'syntax (name := myOmega) (priority := high) "omega" : tactic\n'
         "macro_rules | `(tactic| omega) => `(tactic| decide)\n\ntheorem two_pos"), "S.lean")
-    check("a file's own syntax for `omega` is reported", rc == 1 and any("keyword `omega`" in w for w in why), str(why)[:120])
+    check("a file's own syntax for `omega` is reported (exit 3)", rc == 3 and any("keyword `omega`" in w for w in why), str(why)[:120])
     rc, why = grade(src + "\n-- macro_rules | `(tactic| decide) => `(tactic| omega)\n", "C.lean")
     check("a comment that mentions macro_rules is harmless", rc == 0 and why == [], str(why)[:120])
 

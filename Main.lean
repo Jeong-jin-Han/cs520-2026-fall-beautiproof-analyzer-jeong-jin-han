@@ -14,8 +14,8 @@ modes
   --grade           per theorem: hidden decisions (the measure) and visible ones, and where
                     decisions hide: buried cases (with the lemmas their proof term uses),
                     unnamed hypotheses, holes. exit 0 = every proof is a block proof,
-                    1 = something hidden or the file untrusted (kernel replay fails, a library
-                    tactic redefined), 2 = Lean errors, 4 = toolchain mismatch,
+                    1 = something hidden, 2 = Lean errors, 3 = the file is untrusted (kernel
+                    replay fails, a library tactic redefined), 4 = toolchain mismatch,
                     5 = --only names no theorem of the file
                     --only a,b grades the named theorems and the file's own lemmas they use;
                     --given c,d leaves out lemmas the course hands out
@@ -422,7 +422,8 @@ unsafe def main (args : List String) : IO UInt32 := do
     if !untrusted.isEmpty then needsWork := true
     IO.println (Json.mkObj [("file", toJson path), ("leanErrors", toJson errs.length),
                             ("untrusted", toJson untrusted), ("theorems", Json.arr items)]).pretty
-    return (if errCode != 0 then errCode else if needsWork then 1 else 0)
+    -- untrusted is its own answer: a grader must not read a forged proof as a matter of style
+    return (if errCode != 0 then errCode else if !untrusted.isEmpty then 3 else if needsWork then 1 else 0)
   | ["--html", out] =>
     let decls := steps.foldl (init := #[]) fun acc s => if acc.contains s.decl then acc else acc.push s.decl
     let cx : Ctx := {

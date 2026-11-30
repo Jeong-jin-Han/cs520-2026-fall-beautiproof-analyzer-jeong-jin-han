@@ -1,5 +1,5 @@
 --- examples/Practice.lean	2026-11-30 16:22:27.370000000 +0900
-+++ tmp/refactor/Practice.lean	2026-11-30 19:22:30.130000000 +0900
++++ tmp/refactor/Practice.lean	2026-11-30 19:45:11.680000000 +0900
 @@ -91,15 +91,10 @@
  -- the nested `cases … | intro` below is what the verified refactor turns into one `obtain`
  theorem size_pos_of_mem {x : Nat} {t : Tree} (h : Mem x t) : 0 < t.size := by

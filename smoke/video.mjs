@@ -187,7 +187,20 @@ await go(page('title.html', `<div class="c"><h1>BeautiProof</h1><p>커널은 증
 await js(`__bp.at(-99, -99)`);
 await hold(3.2);
 
-// ---------- scene 1: the grader ----------
+// ---------- scene 1: the block report — the contrast first ----------
+await go('file://' + path.join(ROOT, 'docs/demo/pairs.html'));
+await show('#even_add_clean', 'start');
+await js(`scrollBy(0, -20)`);
+await cap('보고서: 같은 정리의 두 증명을 블록으로 그린다', 'The report draws each proof as blocks');
+await hold(2.2);
+await click('#even_add_clean details.case summary', 500);
+await cap('위 증명은 ss 경우의 결정(식 바꾸기, Even.ss 적용)이 블록으로 보인다', 'Above: the decisions of case ss are blocks you can read');
+await hold(3.2);
+await moveTo(...(await box('#even_add_messy .warn')));
+await cap('아래 증명은 같은 결정이 자동화 속에 숨었다: ⚠ hidden · case ss', 'Below: the same decision is buried in automation');
+await hold(3.6);
+
+// ---------- scene 2: the grader ----------
 const out = grade.stdout.trimEnd().split('\n').map(l => {
   const e = esc(l);
   return /hiddenCases|"verdict"|hiddenDecisions/.test(l) ? `<mark>${e}</mark>` : e;
@@ -226,21 +239,9 @@ for (const [kind, text] of steps) {
     } else await hold(1.4);
   }
 }
-await cap('종료 코드 1: 채점기에는 "beautiproof Hw.lean --grade || 감점" 한 줄로 붙는다', 'Exit code 1, so a grader needs one line');
+await cap('종료 코드 1: 숨은 결정이 있다. 채점기는 1이면 감점이나 조교 검토로, 3(믿을 수 없는 파일)이면 따로 본다',
+  'Exit 1: something is hidden; a grader penalizes it or queues it for a TA (exit 3 would mean an untrusted file)');
 await hold(3.0);
-
-// ---------- scene 2: the block report ----------
-await go('file://' + path.join(ROOT, 'docs/demo/pairs.html'));
-await show('#even_add_clean', 'start');
-await js(`scrollBy(0, -20)`);
-await cap('보고서: 같은 정리의 두 증명을 블록으로 그린다', 'The report draws each proof as blocks');
-await hold(2.2);
-await click('#even_add_clean details.case summary', 500);
-await cap('위 증명은 ss 경우의 결정(식 바꾸기, Even.ss 적용)이 블록으로 보인다', 'Above: the decisions of case ss are blocks you can read');
-await hold(3.2);
-await moveTo(...(await box('#even_add_messy .warn')));
-await cap('아래 증명은 같은 결정이 자동화 속에 숨었다: ⚠ hidden · case ss', 'Below: the same decision is buried in automation');
-await hold(3.6);
 
 // ---------- scene 3: the live editor ----------
 await js(`localStorage.removeItem('beautiproof.lib')`).catch(() => {});

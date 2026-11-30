@@ -83,9 +83,9 @@ G8 rewrite oracle — statements, definitions, axioms
   PASS  a proof-only change is accepted
   PASS  a proof-only change with other standard axioms is accepted
 G8b --grade does not trust a file Lean was talked out of checking
-  PASS  a false proof with kernel checking off: the kernel replay rejects it
-  PASS  `decide` redefined by an attribute is reported
-  PASS  a file's own syntax for `omega` is reported
+  PASS  a false proof with kernel checking off: the kernel replay rejects it (exit 3)
+  PASS  `decide` redefined by an attribute is reported (exit 3)
+  PASS  a file's own syntax for `omega` is reported (exit 3)
   PASS  a comment that mentions macro_rules is harmless
 G4 block editor — follow the ★ blocks, then ask Lean (fixture)
   PASS  editor written
@@ -143,7 +143,7 @@ G13 fresh attack set — written from the document only, after the freeze, repor
 G3 real homework — HW1 Slang/Types.lean
   PASS  exits 0
   PASS  under 60 s
-        steps=293 decide=91 frame=109 mech=93 (28.0s)
+        steps=293 decide=91 frame=109 mech=93 (30.4s)
   PASS  decisions are a minority (< 50%)
   PASS  HW1 report: no dagger noise
   PASS  HW1 report: no echoed reasons
